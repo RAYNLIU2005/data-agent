@@ -13,7 +13,7 @@
     "production-metadata.js"
   ],
   "connector_files": [
-    "ads-summary.js",
+    "legacy-ads.js",
     "agent-tool.js",
     "authorization-catalog.js",
     "gateway-client.js",

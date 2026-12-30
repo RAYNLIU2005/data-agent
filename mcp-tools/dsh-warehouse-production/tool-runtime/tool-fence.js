@@ -1,6 +1,6 @@
 import {definitions} from './agent-tool.js';
 import {scopedView} from './scoped-view.js';
-import {adsDef} from './ads-summary.js';
+import {adsDef} from './legacy-ads.js';
 
 function channelProjection(tool){
   const {start_date,end_date}=tool.parameters.properties;

@@ -23,7 +23,7 @@
     "dsh-desktop-gateway-probe": {
       "source": "/Users/glinet/.dsh/profiles/desktop/node_modules/dsh-desktop-gateway-probe",
       "files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "authorization-catalog.js",
         "gateway-client.js",
@@ -44,7 +44,7 @@
         "production-metadata.js"
       ],
       "tool_runtime_files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "analysis-csv.js",
         "analysis-model/AnalysisDraft.schema.json",
@@ -141,7 +141,7 @@
     "dsh-market-analyst": {
       "source": "/Users/glinet/.dsh/profiles/desktop/node_modules/dsh-market-analyst",
       "files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "authorization-catalog.js",
         "gateway-client.js",
@@ -163,7 +163,7 @@
         "production-metadata.js"
       ],
       "tool_runtime_files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "analysis-csv.js",
         "analysis-model/AnalysisDraft.schema.json",
@@ -262,7 +262,7 @@
     "dsh-market-analyst-1c0c": {
       "source": "/Users/glinet/.dsh/profiles/desktop/node_modules/dsh-market-analyst-1c0c",
       "files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "authorization-catalog.js",
         "gateway-client.js",
@@ -284,7 +284,7 @@
         "production-metadata.js"
       ],
       "tool_runtime_files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "analysis-csv.js",
         "analysis-model/AnalysisDraft.schema.json",
@@ -383,7 +383,7 @@
     "dsh-warehouse-production": {
       "source": "/Users/glinet/.dsh/profiles/desktop/node_modules/dsh-warehouse-production",
       "files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "authorization-catalog.js",
         "gateway-client.js",
@@ -405,7 +405,7 @@
         "production-metadata.js"
       ],
       "tool_runtime_files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "analysis-csv.js",
         "analysis-model/AnalysisDraft.schema.json",
@@ -504,7 +504,7 @@
     "dsh-manufacturing-analyst": {
       "source": "/Users/glinet/.dsh/profiles/desktop/node_modules/dsh-manufacturing-analyst",
       "files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "authorization-catalog.js",
         "gateway-client.js",
@@ -526,7 +526,7 @@
         "production-metadata.js"
       ],
       "tool_runtime_files": [
-        "ads-summary.js",
+        "legacy-ads.js",
         "agent-tool.js",
         "analysis-csv.js",
         "analysis-model/AnalysisDraft.schema.json",

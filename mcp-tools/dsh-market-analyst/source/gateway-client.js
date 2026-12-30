@@ -1,4 +1,4 @@
-import { adsArgs, adsCountFields, adsDef, adsLegacyFields, adsPeriod, adsTable, summarizeAds, summarizeAdsByChannel } from './ads-summary.js';
+import { adsArgs, adsCountFields, adsDef, adsLegacyFields, adsPeriod, adsTable, summarizeAds, summarizeAdsByChannel } from './legacy-ads.js';
 import { authorizationArgs, authorizationPage } from './authorization-catalog.js';
 import { argumentsFor, inspect, readScopedSample, verifiedColumns } from './inspection.js';
 import { failure, requestId, safeCode, WarehouseError } from './warehouse-outcome.js';
