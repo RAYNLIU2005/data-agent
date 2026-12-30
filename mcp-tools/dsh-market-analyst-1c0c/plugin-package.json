@@ -1,0 +1,52 @@
+{
+  "name": "dsh-market-analyst-1c0c",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "exports": {
+    ".": "./index.js",
+    "./agent-tool": "./agent-tool.js",
+    "./gateway-mcp": "./gateway-mcp.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./peer-policy": "./peer-policy.js",
+    "./analysis-model": "./analysis-model/api.js",
+    "./insight-store": "./analysis-model/insight-store.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.31.0",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm": "3.1.0",
+    "micromark-extension-gfm": "3.0.0",
+    "@deepseek-ai/satori-element": "4.0.1",
+    "@deepseek-ai/cordis-plugin-im-core": "5.0.1"
+  },
+  "files": [
+    "!*.test.js",
+    "*.js",
+    "*.mjs",
+    "analysis-model/*.js",
+    "analysis-model/*.json",
+    "analysis-model/*.py",
+    "cordis.patch.yml",
+    "mapping/*.js",
+    "mapping/*.json",
+    "ods-guide.js",
+    "ontology-enrichment.json",
+    "ontology-enrichment.schema.json",
+    "ontology-index.json",
+    "render-image.py",
+    "source-registry.json",
+    "test-report-renderer/",
+    "warehouse-tools.json"
+  ],
+  "peerDependencies": {
+    "dsh-shared-feishu-card": "^1.0.0"
+  }
+}

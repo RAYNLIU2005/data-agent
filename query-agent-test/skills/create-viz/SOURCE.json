@@ -1,0 +1,22 @@
+{
+  "publisher": "Anthropic",
+  "repository": "https://github.com/anthropics/knowledge-work-plugins",
+  "commit": "2d6f7e22dd25593f0f748010430ef86f19659735",
+  "upstream_url": "https://github.com/anthropics/knowledge-work-plugins/blob/2d6f7e22dd25593f0f748010430ef86f19659735/data/skills/create-viz/SKILL.md",
+  "upstream_sha256": "3b13a9c2c9d2b1d36f9c323d952d93f578216f2094bc80d4be6fd4ccbfe9b77d",
+  "license": "Apache-2.0",
+  "local_changes": [
+    "Replaced the local SKILL.md with a scoped V2 enterprise question-and-answer adaptation; original Apache-2.0 license and upstream source retained.",
+    "Restricted data input, channel and execution to authorized current context; separated chart design from file generation.",
+    "V3.7 revises the local skill for evidence-based active chart delivery, actual host capabilities, and graceful fallback; upstream source and license retained unchanged."
+  ],
+  "local_runtime": "/Users/glinet/.dsh/venvs/data-analysis-viz/bin/python",
+  "skills_sh_url": "https://skills.sh/anthropics/knowledge-work-plugins/create-viz",
+  "skills_sh_installs_on_2026-12-16": 5630,
+  "file_sha256": {
+    "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "SKILL.md": "d5844b8b5e596657a42b955cf242af9d679e4d2b5c437b3d34059269dc4fc71f",
+    "references/CONNECTORS.md": "f6cf9c09ea9f995bce72acd83060f5236c5832b01dead77b1af3143e9d693228",
+    "references/upstream-skill.md": "3b13a9c2c9d2b1d36f9c323d952d93f578216f2094bc80d4be6fd4ccbfe9b77d"
+  }
+}

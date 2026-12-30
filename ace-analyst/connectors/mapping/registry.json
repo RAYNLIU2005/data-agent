@@ -1,0 +1,178 @@
+{
+  "schema_version": "1.0",
+  "revision": 1,
+  "ontology_sha256": "bc86b2c091d0adcdfa42b3cfd2f66404a1e416ad5df016f290692a2a8225bc71",
+  "ontology_extension": "0.2.0",
+  "records": [
+    {
+      "kind": "object",
+      "definition": {
+        "id": "ZohoSubmissionBinding",
+        "version": 1,
+        "environment": "historical-gateway-20261219",
+        "object_id": "ZohoFormSubmission",
+        "mapping_id": "ZohoSubmissionDwdMap",
+        "asset": {
+          "schema": "dwd",
+          "table": "dwd_mkt_zoho_form_submissions"
+        },
+        "grain": "提交事实；行可能重复，以非空表单与记录复合键去重",
+        "properties": [
+          {
+            "id": "formId",
+            "column": "form_id",
+            "data_type": "text",
+            "meaning": "表单标识",
+            "evidence_refs": [
+              "Z-DESC"
+            ]
+          },
+          {
+            "id": "recordId",
+            "column": "record_id",
+            "data_type": "text",
+            "meaning": "提交记录标识",
+            "evidence_refs": [
+              "Z-DESC"
+            ]
+          },
+          {
+            "id": "submittedAt",
+            "column": "added_time",
+            "data_type": "timestamp with time zone",
+            "meaning": "提交时间",
+            "evidence_refs": [
+              "Z-DESC"
+            ]
+          },
+          {
+            "id": "formName",
+            "column": "report_name",
+            "data_type": "text",
+            "meaning": "表单标签",
+            "evidence_refs": [
+              "Z-DESC"
+            ]
+          },
+          {
+            "id": "category",
+            "column": "category",
+            "data_type": "text",
+            "meaning": "看板分类",
+            "evidence_refs": [
+              "Z-DESC"
+            ]
+          }
+        ],
+        "identity": {
+          "properties": [
+            "formId",
+            "recordId"
+          ],
+          "null_policy": "exclude_and_report",
+          "duplicate_policy": "distinct"
+        },
+        "values": [
+          {
+            "id": "B2BCategory",
+            "property": "category",
+            "label": "2B类（候选业务口径）",
+            "physical_value": "B2B Leads",
+            "scope": "2026年11月看板分类；别名对应待业务确认",
+            "evidence_refs": [
+              "Z-CATEGORY"
+            ]
+          }
+        ],
+        "times": [
+          {
+            "id": "submitted",
+            "property": "submittedAt",
+            "basis": "event",
+            "zone": "Asia/Shanghai"
+          }
+        ],
+        "behaviors": [
+          {
+            "behavior_id": "SubmitZohoForm",
+            "time_id": "submitted",
+            "filters": []
+          }
+        ],
+        "metrics": [
+          {
+            "metric_id": "ZohoFormSubmissionCount",
+            "operation": "count_distinct",
+            "properties": [
+              "formId",
+              "recordId"
+            ],
+            "denominator_properties": [],
+            "filters": [],
+            "dimensions": [
+              "formId",
+              "formName",
+              "category"
+            ],
+            "time_id": "submitted",
+            "unit": "次",
+            "additivity": "non_additive",
+            "null_policy": "exclude_and_report"
+          },
+          {
+            "metric_id": "ZohoB2BSubmissionCount",
+            "operation": "count_distinct",
+            "properties": [
+              "formId",
+              "recordId"
+            ],
+            "denominator_properties": [],
+            "filters": [
+              "B2BCategory"
+            ],
+            "dimensions": [
+              "formId",
+              "formName",
+              "category"
+            ],
+            "time_id": "submitted",
+            "unit": "次",
+            "additivity": "non_additive",
+            "null_policy": "exclude_and_report"
+          }
+        ],
+        "evidence": [
+          {
+            "source": "historical_archive",
+            "ref": "Z-DESC",
+            "observed_at": "2026-12-19",
+            "scope": "历史字段描述，不是当前环境/权限证明"
+          },
+          {
+            "source": "historical_archive",
+            "ref": "Z-COUNT",
+            "observed_at": "2026-12-19",
+            "scope": "仅历史11月B2B复合去重口径，不是正式审批"
+          },
+          {
+            "source": "historical_archive",
+            "ref": "Z-CATEGORY",
+            "observed_at": "2026-12-19",
+            "scope": "历史B2B分类存在；2B对应待确认"
+          },
+          {
+            "source": "historical_archive",
+            "ref": "Z-GROUP",
+            "observed_at": "2026-12-19",
+            "scope": "历史分组结果；当前须对账"
+          }
+        ],
+        "effective_period": {
+          "start": "2026-11-01",
+          "end_exclusive": "2026-12-01"
+        }
+      },
+      "state": "candidate"
+    }
+  ]
+}

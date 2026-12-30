@@ -1,0 +1,231 @@
+[
+  {
+    "name": "connection_info",
+    "description": "显示当前 Gateway 执行连接的数据库、登录角色、事务只读状态、TLS 和 MCP 默认 Schema。TLS 为 null 时表示未取得其状态。 返回 sql_profile：远端已宣告的只读 SQL profile 或 remote_unconfirmed（附当前源码参考的能力边界，不是授权）。",
+    "inputSchema": {
+      "properties": {},
+      "title": "connection_infoArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "list_schemas",
+    "description": "按名称分页列出当前飞书主体授权范围中执行账号有 USAGE 权限的 Schema。旧网关返回含可读授权表的 Schema，范围见 schema_scope。next_offset 用于续页。",
+    "inputSchema": {
+      "properties": {
+        "limit": {
+          "default": 50,
+          "title": "Limit",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "default": 0,
+          "title": "Offset",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "title": "list_schemasArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "list_tables",
+    "description": "列出指定 Schema 下本轮获授权且可读的表和视图。search 是不区分大小写的表名子串，百分号和下划线按字面匹配。按名称分页，next_offset 用于续页。",
+    "inputSchema": {
+      "properties": {
+        "schema": {
+          "default": "ods",
+          "title": "Schema",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63
+        },
+        "search": {
+          "default": "",
+          "title": "Search",
+          "type": "string",
+          "maxLength": 128
+        },
+        "limit": {
+          "default": 50,
+          "title": "Limit",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "default": 0,
+          "title": "Offset",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "title": "list_tablesArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "describe_table",
+    "description": "按列顺序分页查看授权表的可读字段、类型、NOT NULL 和列注释。默认只查结构。可选 sample_rows=1~5 为当前字段页前 24 个可读列附少量样本。同一下标对应同一行。样本值为 PostgreSQL 文本或 SQL NULL，字段可能带有 truncated_sample_indices。metadata_request_id 与 sample_request_id 分别对应目录查询和样本读取。",
+    "inputSchema": {
+      "properties": {
+        "table": {
+          "title": "Table",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63
+        },
+        "schema": {
+          "default": "ods",
+          "title": "Schema",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63
+        },
+        "limit": {
+          "default": 100,
+          "title": "Limit",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "default": 0,
+          "title": "Offset",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "sample_rows": {
+          "default": 0,
+          "maximum": 5,
+          "minimum": 0,
+          "title": "Sample Rows",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "table"
+      ],
+      "title": "describe_tableArguments",
+      "type": "object"
+    }
+  },
+  {
+    "name": "read_rows",
+    "description": "读取本轮获授权表或视图的样本行。每页最多 100 行，默认取前 24 个可读列。filters 中的等值条件用 AND 连接，null 匹配 SQL NULL。大整数、ID 或精确小数请传字符串。order_by 指定升序列，需要稳定翻页时请包含唯一键。rows 按 columns 排列，非空值以 PostgreSQL 文本返回，单元格最多 512 字符。truncated_cells 为被截短单元格的零基 [行,列] 下标，next_offset 用于续页。",
+    "inputSchema": {
+      "properties": {
+        "table": {
+          "title": "Table",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63
+        },
+        "schema": {
+          "default": "ods",
+          "title": "Schema",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 63
+        },
+        "columns": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63
+              },
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 24,
+              "uniqueItems": true
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Columns"
+        },
+        "filters": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "object",
+              "maxProperties": 12
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Filters"
+        },
+        "order_by": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 63
+              },
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 8
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order By"
+        },
+        "limit": {
+          "default": 10,
+          "title": "Limit",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "offset": {
+          "default": 0,
+          "title": "Offset",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000000
+        }
+      },
+      "required": [
+        "table"
+      ],
+      "title": "read_rowsArguments",
+      "type": "object"
+    }
+  }
+]

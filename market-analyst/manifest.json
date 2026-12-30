@@ -1,0 +1,57 @@
+{
+  "captured_at": "2026-12-30T06:31:51.233857+00:00",
+  "analyst": "market-analyst",
+  "plugin": "dsh-market-analyst",
+  "app_id": "cli_aa042a0d9e789bb7",
+  "plugin_source": "/Users/glinet/.dsh/profiles/desktop/node_modules/dsh-market-analyst",
+  "skills_source": "/Users/glinet/.local/state/dsh-market-analyst/empty-workspace/.dsh/skills",
+  "connector_roots": [
+    "gateway-client.js",
+    "gateway-mcp.js",
+    "openmetadata-client.js",
+    "production-metadata.js"
+  ],
+  "connector_files": [
+    "ads-summary.js",
+    "agent-tool.js",
+    "authorization-catalog.js",
+    "gateway-client.js",
+    "gateway-mcp.js",
+    "inspection.js",
+    "metadata-query-core.js",
+    "ontology-core.js",
+    "ontology-index.json",
+    "openmetadata-client.js",
+    "production-metadata.js",
+    "query-sql.js",
+    "sql-capabilities.js",
+    "warehouse-outcome.js"
+  ],
+  "skills": [
+    "ace-data-analysis",
+    "aggregation-query",
+    "create-viz",
+    "csv-export",
+    "data-visualization",
+    "detail-query",
+    "diagnostic-decision",
+    "insight-analysis",
+    "market-analysis",
+    "metadata-query",
+    "metric-query",
+    "ods-postgres",
+    "ontology-context",
+    "process-analysis",
+    "qadataskills",
+    "relational-query",
+    "response-presentation",
+    "source"
+  ],
+  "excluded": [
+    "node_modules",
+    "secrets",
+    "execution tokens",
+    "session state",
+    "logs"
+  ]
+}
