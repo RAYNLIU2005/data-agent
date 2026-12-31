@@ -1,13 +1,15 @@
+import { sqlTokens } from './sql-tokens.js';
 // Per admitted turn only. This is an advisory audit, not a gate, authorization or business plan.
 const ident = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
 const rid = /^[a-f0-9]{32}$/;
 const fqn = (s, t) => ident.test(s ?? '') && ident.test(t ?? '') ? `${s}.${t}` : null;
 const status = x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x) ? x : 'unknown';
-export const wideQuestion = s => /(所有|全部|各(?:个)?(?:平台|站点|渠道|店铺)|全平台|全站|全公司|整体|多资产|跨站|跨平台)/u.test(s);
+export const wideQuestion = s => /(所有|全部|各(?:个)?(?:平台|站点|渠道|店铺)|全(?:平台|渠道|店铺|站点|部来源)|跨渠道|全站|全公司|整体|多资产|跨站|跨平台)/u.test(s);
 export class QueryCoveragePlan {
   #assets = new Map();
   #attempts = [];
   #truncated = false;
+  #limited = false;
   constructor(enabled) {
     this.enabled = enabled === true;
   }
@@ -62,9 +64,12 @@ export class QueryCoveragePlan {
     }
     // SQL text is not authorization. Only associate simple, qualified, previously observed names; unknown or quoted forms remain unassociated.
     if (tool === 'query_sql' && result?.ok === true && result.business_sql_executed === true && typeof args?.sql === 'string') {
-      const plain = args.sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:''|[^'])*'/g, ' ');
-      for (const m of plain.matchAll(/\b(?:FROM|JOIN)\s+([a-z_][\w]*)\.([a-z_][\w]*)\b/gi)) {
-        const name = fqn(m[1], m[2]);
+      if (result.truncated || result.truncated_cells?.length) this.#limited = true;
+      let tokens;
+      try { tokens = sqlTokens(args.sql); } catch { this.#truncated = true; return; }
+      for (let i = 0; i < tokens.length; i++) {
+        if (!/^(FROM|JOIN)$/i.test(tokens[i]) || tokens[i + 2] !== '.') continue;
+        const name = fqn(tokens[i + 1]?.toLowerCase(), tokens[i + 3]?.toLowerCase());
         if (this.#assets.has(name)) this.#record(name, 'EXECUTED', tool, result);
       }
     }
@@ -80,6 +85,14 @@ export class QueryCoveragePlan {
       attempts: this.#attempts.slice(),
       truncated: this.#truncated,
       coverage: 'not_verified',
+      review: {
+        expected_business_sources: null,
+        observed_sql_resources: [...this.#assets.values()].filter(a => a.state === 'EXECUTED').map(a => a.resource),
+        limited_result_seen: this.#limited,
+        time_completeness: 'unknown',
+        cross_source_identity: 'unverified',
+        guidance: '按业务清单逐项对照。截断结果仅作局部证据，补查完整聚合。独立核实时间、口径及身份后才能报告整体。'
+      },
       note: '候选物理资产不是业务范围；DISCOVERED/VERIFIED 不代表业务已计算，EXECUTED 不等于正式口径或完整覆盖，空搜索不等于不存在。未尝试的相关分支应在权限内独立推进或说明为什么不相关。'
     };
   }

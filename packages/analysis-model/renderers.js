@@ -1,3 +1,4 @@
+import { metricText, cellText } from './metric-display.js';
 import { validate, reportModelSchema } from '../contracts/contracts.js';
 // All channels consume the same block model. Never evaluate model supplied markup.
 const safe = x => String(x ?? '—');
@@ -45,9 +46,9 @@ export function paragraphs(c) {
     case 'scope':
       return Object.entries(scopeLabels).filter(([k]) => c.scope[k] !== undefined).map(([k, v]) => v + '：' + (k === 'time_window' ? c.scope[k].start + ' 至 ' + c.scope[k].end_exclusive + '（末端不含；' + c.scope[k].timezone + '）' : Array.isArray(c.scope[k]) ? c.scope[k].join('、') : c.scope[k]));
     case 'kpis':
-      return c.items.map(k => k.label + '：' + safe(k.value) + ' ' + k.unit + '（' + (k.cell ? fmtRef(k.cell) : k.calculation) + '；' + (k.cell ? cover(k.source_status) : k.source_status) + '）');
+      return c.items.map(k => k.label + '：' + metricText(k.value) + ' ' + k.unit + '（' + (k.cell ? fmtRef(k.cell) : k.calculation) + '；' + (k.cell ? cover(k.source_status) : k.source_status) + '）');
     case 'calculations':
-      return c.items.map(k => k.label + '：' + safe(k.value) + ' ' + k.unit + '（' + k.operation + '；' + k.operands.map(fmtRef).join('、') + '；保留 ' + k.decimals + ' 位小数）');
+      return c.items.map(k => k.label + '：' + metricText(k.value) + ' ' + k.unit + '（' + k.operation + '；' + k.operands.map(fmtRef).join('、') + '；计算保留 ' + k.decimals + ' 位小数，展示两位）');
     case 'findings':
       return c.items.map(f => f.id + ' · ' + status[f.status] + '：' + f.text + '（依据 ' + f.refs.join('、') + '；Agent 陈述）');
     case 'insights':
@@ -88,7 +89,7 @@ export function renderMarkdown(r, {
     }
     if (c.type === 'table') {
       const header = c.columns.map(unitHeader);
-      sections.push('## ' + md(c.title) + '\n\n' + md(cover(c.coverage)) + ' · ' + md(c.dataset_id) + ' / ' + md(c.evidence_id) + '\n\n' + (c.rows.length ? ['| ' + header.map(md).join(' | ') + ' |', '| ' + header.map(() => '---').join(' | ') + ' |', ...c.rows.map(row => '| ' + row.map(md).join(' | ') + ' |')].join('\n') : '查询返回无记录；不等同于业务为零。'));
+      sections.push('## ' + md(c.title) + '\n\n' + md(cover(c.coverage)) + ' · ' + md(c.dataset_id) + ' / ' + md(c.evidence_id) + '\n\n' + (c.rows.length ? ['| ' + header.map(md).join(' | ') + ' |', '| ' + header.map(() => '---').join(' | ') + ' |', ...c.rows.map(row => '| ' + row.map((v, i) => md(cellText(v, c.columns[i]))).join(' | ') + ' |')].join('\n') : '查询返回无记录；不等同于业务为零。'));
       continue;
     }
     const ps = paragraphs(c).map(md);
@@ -105,7 +106,7 @@ export function renderMarkdown(r, {
 function webChart(c) {
   const s = c.spec;
   if (s.view === 'comparison') {
-    return '<figure><figcaption>' + html(s.title) + '</figcaption><table><thead><tr><th>类别</th><th>基期</th><th>本期</th></tr></thead><tbody>' + s.labels.map((label, i) => '<tr><td>' + html(label) + '</td><td>' + html(s.baseline_values[i]) + '</td><td>' + html(s.values[i]) + '</td></tr>').join('') + '</tbody></table></figure>';
+    return '<figure><figcaption>' + html(s.title) + '</figcaption><table><thead><tr><th>类别</th><th>基期</th><th>本期</th></tr></thead><tbody>' + s.labels.map((label, i) => '<tr><td>' + html(label) + '</td><td>' + html(metricText(s.baseline_values[i])) + '</td><td>' + html(metricText(s.values[i])) + '</td></tr>').join('') + '</tbody></table></figure>';
   }
   if (s.type === 'line') {
     const min = Math.min(...s.values),
@@ -121,7 +122,7 @@ function webChart(c) {
         angle = Math.atan2(dy, dx) * 180 / Math.PI;
       return '<span class="line" style="left:' + a + '%;top:' + b + '%;width:' + length + '%;transform:rotate(' + angle + 'deg)"></span>';
     }).join('');
-    const dots = points.map(([x, y], i) => '<span class="dot" title="' + html(s.labels[i] + ': ' + s.values[i] + ' ' + s.unit) + '" style="left:' + x + '%;top:' + y + '%"></span>').join('');
+    const dots = points.map(([x, y], i) => '<span class="dot" title="' + html(s.labels[i] + ': ' + metricText(s.values[i]) + ' ' + s.unit) + '" style="left:' + x + '%;top:' + y + '%"></span>').join('');
     return '<figure><figcaption>' + html(s.title) + ' · ' + html(s.unit) + '</figcaption><div class="note">' + html(max) + '</div><div class="trend" role="img" aria-label="' + html(s.title) + '">' + lines + dots + '</div><div class="note">' + html(min) + '</div><div class="axis"><span>' + html(s.labels[0]) + '</span><span>' + html(s.labels.at(-1)) + '</span></div></figure>';
   }
   const m = Math.max(1, ...s.values.map(Math.abs)),
@@ -132,14 +133,14 @@ function webChart(c) {
       w = Math.abs(v) / m * (mixed ? 50 : 100),
       axis = mixed ? 50 : negative ? 100 : 0,
       left = v < 0 ? axis - w : axis;
-    return '<div class="barrow"><span>' + html(l) + '</span><div class="track" style="--axis:' + axis + '%"><div class="bar" style="left:' + left.toFixed(4) + '%;width:' + w.toFixed(4) + '%"></div></div><b>' + html(v) + ' ' + html(s.unit) + '</b></div>';
+    return '<div class="barrow"><span>' + html(l) + '</span><div class="track" style="--axis:' + axis + '%"><div class="bar" style="left:' + left.toFixed(4) + '%;width:' + w.toFixed(4) + '%"></div></div><b>' + html(metricText(v)) + ' ' + html(s.unit) + '</b></div>';
   }).join('') + '</figure>';
 }
 export function renderHtml(r) {
   validate(reportModelSchema, r);
   const content = r.components.map(c => {
     if (c.type === 'chart') return webChart(c);
-    if (c.type === 'table') return '<section><h2>' + html(c.title) + '</h2><p class="note">' + html(cover(c.coverage)) + ' · ' + html(c.dataset_id) + ' / ' + html(c.evidence_id) + '</p>' + (c.rows.length ? '<div class="overflow"><table><thead><tr>' + c.columns.map(k => '<th>' + html(unitHeader(k)) + '</th>').join('') + '</tr></thead><tbody>' + c.rows.map(row => '<tr>' + row.map(v => '<td>' + html(v) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' : '<p>查询返回无记录；不等同于业务为零。</p>') + '</section>';
+    if (c.type === 'table') return '<section><h2>' + html(c.title) + '</h2><p class="note">' + html(cover(c.coverage)) + ' · ' + html(c.dataset_id) + ' / ' + html(c.evidence_id) + '</p>' + (c.rows.length ? '<div class="overflow"><table><thead><tr>' + c.columns.map(k => '<th>' + html(unitHeader(k)) + '</th>').join('') + '</tr></thead><tbody>' + c.rows.map(row => '<tr>' + row.map((v, i) => '<td>' + html(cellText(v, c.columns[i])) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>' : '<p>查询返回无记录；不等同于业务为零。</p>') + '</section>';
     const ps = paragraphs(c);
     return '<section>' + (headings[c.type] ? '<h2>' + html(headings[c.type]) + '</h2>' : '') + (c.type === 'answer' ? '<p class="answer">' + html(ps[0]) + '</p>' : '<ul>' + ps.map(p => '<li>' + html(p) + '</li>').join('') + '</ul>') + '</section>';
   }).join('');

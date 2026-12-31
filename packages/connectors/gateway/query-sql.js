@@ -1,7 +1,8 @@
+import { checkBindings } from '../../query/sql-tokens.js';
 import { WarehouseError } from './warehouse-outcome.js';
 export const querySqlDef = {
   name: 'query_sql',
-  description: '由模型组织一条参数化的 PostgreSQL 只读 SELECT，通过本轮飞书身份提交 Gateway。当前源码支持非递归 CTE、JOIN、子查询、分组、条件聚合、去重；不支持窗口函数、UNION、EXPLAIN、date_trunc 及复合行表达式。远端能力以 sql_profile 和实际回执为准。复合去重使用 DISTINCT 子查询。业务表使用 schema.table，过滤值使用 $1、$2 等参数；先核对授权、字段和口径。统计总量应在数据库聚合，响应的 row_count 仅是返回结果行数。',
+  description: '由模型组织一条参数化的 PostgreSQL 只读 SELECT，通过本轮飞书身份提交 Gateway。当前源码支持非递归 CTE、JOIN、子查询、分组、条件聚合、去重；不支持窗口函数、UNION、EXPLAIN、date_trunc 及复合行表达式。远端能力以 sql_profile 和实际回执为准。复合去重使用 DISTINCT 子查询。业务表使用 schema.table，过滤值使用 $1、$2 等参数；参数从 $1 连续编号，可重复引用，按编号逐一传值。先核对授权、字段和口径。统计总量应在数据库聚合，响应的 row_count 仅是返回结果行数。',
   inputSchema: {
     type: 'object',
     additionalProperties: false,
@@ -48,6 +49,7 @@ export function querySqlArgs(input) {
   if (typeof sql !== 'string' || !sql.trim() || sql.length > 16384 || sql.includes('\0') || !Array.isArray(parameters) || parameters.length > 32 || !parameters.every(validParameter)) {
     throw Error('INVALID_ARGUMENTS');
   }
+  checkBindings(sql, parameters.length);
   return {
     sql,
     parameters

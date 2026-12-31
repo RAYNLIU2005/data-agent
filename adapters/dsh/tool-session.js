@@ -138,7 +138,8 @@ export function mountTools({
       const result = {
         ok: false,
         status: 'invalid_request',
-        code: 'INVALID_ARGUMENTS',
+        code: name === 'query_sql' && ['SQL_PARAMETER_MISMATCH', 'SQL_SINGLE_STATEMENT_REQUIRED', 'SQL_UNCLOSED_LITERAL'].includes(error?.message)
+          ? error.message : 'INVALID_ARGUMENTS',
         stage: 'validation',
         retryable: false,
         business_sql_executed: false

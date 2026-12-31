@@ -1,3 +1,4 @@
+import { metricText, isMeasure } from '../../packages/analysis-model/metric-display.js';
 import { deliveryExpired, transportSignal } from '../../packages/authorization/delivery-window.js';
 import { decimalCalculation } from '../../packages/evidence/decimal-math.js';
 import { chartNumber } from '../../packages/evidence/chart-binding.js';
@@ -32,13 +33,6 @@ export function shortLabels(labels, max = 28) {
     return s;
   });
 }
-const numericFormat = new Intl.NumberFormat('zh-CN', {
-  maximumFractionDigits: 6
-});
-const moneyFormat = new Intl.NumberFormat('zh-CN', {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2
-});
 const localCurrency = {
   CNY: '¥',
   HKD: 'HK$',
@@ -46,10 +40,13 @@ const localCurrency = {
 };
 function formatted(value, unit) {
   if (value == null) return '—';
-  const n = chartNumber(value);
-  if (n === undefined) return String(value);
-  if (Object.hasOwn(localCurrency, unit)) return (n < 0 ? '−' : '') + localCurrency[unit] + moneyFormat.format(Math.abs(n));
-  return numericFormat.format(n) + (unit === '%' ? '%' : unit ? ' ' + unit : '');
+  const display = metricText(value);
+  if (!/^-?[0-9,]+[.][0-9]{2}$/.test(display)) return display;
+  if (Object.hasOwn(localCurrency, unit)) return (display.startsWith('-') ? '−' : '') + localCurrency[unit] + display.replace(/^-/, '');
+  return display + (unit === '%' ? '%' : unit ? ' ' + unit : '');
+}
+function tableValue(value, column) {
+  return isMeasure(value, column) ? formatted(value, column.unit) : String(value ?? '—');
 }
 function amountChange(value, unit) {
   return (value > 0 ? '+' : '') + formatted(value, unit);
@@ -72,9 +69,9 @@ function pieTotal(points) {
   return decimalCalculation('sum', points.map(point => point.value));
 }
 function shareText(value, total) {
-  const share = decimalCalculation('ratio_percent', [value, total], 1);
-  if (share === 0 && value > 0) return '<0.1%';
-  if (share === 100 && value < total) return '>99.9%';
+  const share = decimalCalculation('ratio_percent', [value, total], 2);
+  if (share === 0 && value > 0) return '<0.01%';
+  if (share === 100 && value < total) return '>99.99%';
   return formatted(share, '%');
 }
 function compositionDetails(spec) {
@@ -381,7 +378,7 @@ export function nativeTable(component) {
     width: 'auto',
     horizontal_align: component.rows.some(row => chartNumber(row[i]) !== undefined) ? 'right' : 'left'
   }));
-  const rows = component.rows.map(row => Object.fromEntries(row.map((v, i) => ['c' + i, formatted(v, component.columns[i].unit)])));
+  const rows = component.rows.map(row => Object.fromEntries(row.map((v, i) => ['c' + i, tableValue(v, component.columns[i])])));
   if (!rows.length) return md('本次查询无返回记录。');
   return {
     tag: 'table',
@@ -404,7 +401,7 @@ function compositionTable(spec) {
   };
 }
 function tableDetails(table) {
-  return table.rows.map(row => table.columns.map((c, i) => `${c.label} ${formatted(row[i], c.unit)}`).join(' · ')).map(escape).join('\n');
+  return table.rows.map(row => table.columns.map((c, i) => `${c.label} ${tableValue(row[i], c)}`).join(' · ')).map(escape).join('\n');
 }
 function tableLayout(table) {
   const selected = table.primary_columns?.map(key => table.columns.findIndex(c => c.key === key)) ?? table.columns.slice(0, 4).map((_, i) => i);
@@ -430,7 +427,7 @@ function comparisonTable(spec) {
   }] : [])];
   return nativeTable({
     columns,
-    rows: spec.labels.map((label, i) => [label, differences[i], ...(contribution ? [decimalCalculation('ratio_percent', [differences[i], total], 1)] : [])])
+    rows: spec.labels.map((label, i) => [label, differences[i], ...(contribution ? [decimalCalculation('ratio_percent', [differences[i], total], 2)] : [])])
   });
 }
 function timeSubtitle(scope) {

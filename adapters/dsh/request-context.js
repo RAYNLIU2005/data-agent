@@ -35,15 +35,16 @@ export function buildRequestContent({
   });
   if (!taskScope && (!csvIntent || analysisCsv)) content.push({
     type: 'text',
-    text: '【本轮问数选源与失败诊断】\n' + sourceInstruction(sourceContinuity.hints(rec.sessionId, facts))
+    text: '【本轮问数选源与失败诊断】\n' + sourceInstruction(sourceContinuity.hints(rec.sessionId, facts)) +
+      '\n按需核对指标定义、时间字段与时区、统计粒度、去重键、范围和单位。参数从 $1 连续编号并按序绑定，时间戳用左闭右开；核验 JOIN 基数、空值、分母和汇总。按 sql_profile 选择语法，422 先定位再改写。正文指标保留两位小数，原始回执、图表绑定和标识符保持原值。'
   });
   if (facts.coverage.enabled) content.push({
     type: 'text',
-    text: '【本轮范围覆盖】全范围或多资产问题应优先按独立业务事实及站点拆分；每个目录/物理候选的 query_coverage 是当轮真实工具观察，不是业务覆盖证明。尝试合理不同业务概念及事实来源（身份、注册、历史状态、事件等），检查获准资产；对独立可计算单元实际执行，无法执行的说明具体证据。一次空检索、一个受限结果或非正式代理指标不能终止其他关键单元。'
+    text: '【本轮范围覆盖】全范围或多资产问题应优先按独立业务事实及站点拆分；每个目录/物理候选的 query_coverage 是当轮真实工具观察，不是业务覆盖证明。尝试合理不同业务概念及事实来源（身份、注册、历史状态、事件等），检查获准资产；对独立可计算单元实际执行，无法执行的说明具体证据。首屏明确已覆盖和未核实范围。没有完整业务清单、时间覆盖或必要的跨源去重依据时只能报告已证局部，禁止外推。一次空检索、一个受限结果或非正式代理指标不能终止其他关键单元。'
   });
   if (chartReady) content.push({
     type: 'text',
-    text: '【飞书展示】单指标或多个不同单位的总量优先用指标数字。比较、构成和趋势自主选图。复杂两期归因优先用 prepare_presentation → plan_presentation 提交 analysis_model 并用 [[analysis-report]] 交付，复用已查数据。分组结果有同一指标的两列条件 SUM 时，chart 使用 type=bar、value_column=本期列、comparison_column=基期列；view=comparison 生成分组柱图，view=change 生成正负贡献图。条件聚合形式 SUM(CASE WHEN 日期列 >= $1 AND 日期列 <= $2 THEN 原指标 ELSE 0 END)，两个期间不重叠；实查日期覆盖。KPI 用 cell 与 baseline 引用本期和基期，列声明相同单位，变化和变化率由宿主计算。表格可用 primary_columns 选择最多四个主要列，其他列保留在明细。时间序列选 line，引用已查完整序列，未结束月份交由展示层标记；证明分类互斥、完整后可选 pie。普通单值只给数字和口径。金额币种来自可核验的物理字段，SQL 字面量无法证明。KPI 不重复声明已由宿主计算的变化量和变化率。报告首屏放结论、核心数字和图，区分算术贡献与因果假设，末尾集中放口径和查询证据。图表验证失败仍保留业务结果，不因展示再次查询。普通正文可用 dsh-chart，source 填写原查询返回的 request_id、label_column 和 value_column，标签与数值须来自同一回执。'
+    text: '【飞书展示】单指标或多个不同单位的总量优先用指标数字。比较、构成和趋势自主选图。复杂两期归因优先用 prepare_presentation → plan_presentation 提交 analysis_model 并用 [[analysis-report]] 交付，复用已查数据。分组结果有同一指标的两列条件 SUM 时，chart 使用 type=bar、value_column=本期列、comparison_column=基期列；view=comparison 生成分组柱图，view=change 生成正负贡献图。条件聚合形式 SUM(CASE WHEN 日期列 >= $1 AND 日期列 < $2 THEN 原指标 ELSE 0 END)，结束参数为不含的下期起点，两个期间不重叠；实查日期覆盖。KPI 用 cell 与 baseline 引用本期和基期，列声明相同单位，变化和变化率由宿主计算。表格可用 primary_columns 选择最多四个主要列，其他列保留在明细。时间序列选 line，引用已查完整序列，未结束月份交由展示层标记；证明分类互斥、完整后可选 pie。普通单值只给数字和口径。金额币种来自可核验的物理字段，SQL 字面量无法证明。KPI 不重复声明已由宿主计算的变化量和变化率。报告首屏放结论、核心数字和图，区分算术贡献与因果假设，末尾集中放口径和查询证据。图表验证失败仍保留业务结果，不因展示再次查询。普通正文可用 dsh-chart，source 填写原查询返回的 request_id、label_column 和 value_column，标签与数值须来自同一回执。'
   });
   if (requestedKpis) content.push({
     type: 'text',
