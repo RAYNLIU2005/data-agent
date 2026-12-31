@@ -1,30 +1,60 @@
-# Data Agent 维护约定
+# Data Agent 维护手册 · agent.md
 
-适用于本项目全部目录、所有维护者和自动化 Agent。目标是让一次修改能被复核、验证和回退，保持五个 DSH Desktop 插件各自的行为与权限。AGENTS.md 只负责引导阅读本文件。实际变更按时间倒序记录在根目录 CHANGELOG.md。
+**适用范围**　Data Agent 1.1.0 源码工程全目录。供开发、审查、测试、运维和接手上下文的 Agent 共用。以根目录 AGENTS.md 为发现入口，维护规则只在本文件更新。实际修改记录写入 CHANGELOG.md。前半部分是协作约定，后半部分是工程地图与设计解释。
 
-## 工程单元
+## 接手任务先做这五件事
+
+1. **确认工作对象。** 检查根 package.json、plugins/analyst、profiles 和 tests 是否齐全。只有 dist、安装包或本机 node_modules 时，先定位同版本源码。核对 HEAD 或原始包版本与最近变更记录，避免把部署副本当开发源。
+2. **写清验收条件。** 用一句话写出哪个角色在什么情况下应得到什么结果，再写一个必须拒绝或保持不变的反例。仅做分析、审查时保持只读。
+3. **划定写入范围。** 按下表查找权威文件及调用者。并行维护时在任务交接中明确各自负责的路径；同一个契约、白名单或基线由一位维护者汇总。写入前复查当前差异，发现重叠先核对，保留他人修改。
+4. **验证行为。** 先跑复现用例，再按 A4 验证。把“未运行”“运行失败”“已通过”分开。仅有安装清单、计划或测试替身时，不能宣称业务已经送达。
+5. **交接。** 按 A5 记录变更。给下一位 Agent 留下下方最小交接信息，避免其重复诊断或误改其他模块。已完成的修改与后续建议分开写。
+
+| 接手任务 | 从这里读起 | 重点检查 |
+|---|---|---|
+| 问数不准、漏源、重复统计 | 第 5.2 节 → skills → knowledge/mapping → query → evidence | 粒度、身份键、范围和真实回执 |
+| SQL 报错或重试 | adapters/dsh/query-execution.js → packages/connectors/gateway → packages/query/query-flow.js | 参数、能力、权限、错误分类与有界重试 |
+| 改分析师、增加技能 | 第 1、3、7.2 节 → profiles → skills/allowlist.json → scripts/build.mjs | 分发范围、可选目录、预载与身份 |
+| 消息串会话、授权失效 | 第 4、5 节 → adapters/dsh → packages/authorization | 主体、会话、轮次、截止点及资源释放 |
+| 卡片或附件错误 | 第 2.3、5 节 → output.js → 对应飞书输出路径 | 证据、目标、重复投递和真实回执 |
+| 装不上、升级或回滚 | 第 6 节 → deployment/desktop → tests/suite.test.mjs | 旧版识别、事务、启用顺序和现场保护 |
+
+### 最小交接信息
+
+```text
+任务与验收条件 =
+基线版本或提交、已有本地变更 =
+已修改的权威文件与影响的插件 =
+保持不变的契约、权限和业务口径 =
+验证命令、结果与脱敏证据位置 =
+尚未验证的事项、下一步和回退入口 =
+```
+
+## A. 所有维护者共同遵守
+
+### 工程单元
 
 Plugin（`plugins/`）是 DSH 接入、注册及部署单元；Package（`packages/`）是公共业务能力维护单元；Skill（`skills/`、`domains/`）是专业能力维护单元；Analyst Profile（`profiles/`）是业务装配单元；DSH Profile 是宿主拥有的运行配置；Deployment（`deployment/`）是目标环境、依赖、事务与回滚管理单元；Dist（`dist/`）只存生成产物。禁止提交 node_modules、散落的运行目录或重复维护公共代码。新增分析师遵循 `docs/ADD-NEW-ANALYST.md`。插件变更验证声明、注册、宿主兼容性、依赖、构建和部署；保留旧回归与身份边界。
 
-## 1. 动手前先确定影响面
+### A1. 动手前先确定影响面
 
-1. 阅读 README.md、CHANGELOG.md 最近记录和涉及的模块。涉及迁移或部署时先读 docs/MIGRATION.md、docs/DESKTOP.md。文档与代码不一致时，检查真实注册清单、运行配置和测试，记录差异。
+1. 阅读 README.md、CHANGELOG.md 最近记录和涉及的模块。涉及迁移或部署时先读 docs/DESKTOP-INSTALLATION.md、docs/UPGRADE-AND-ROLLBACK.md，追溯旧版再读 docs/MIGRATION.md、docs/DESKTOP.md。文档与代码不一致时，检查真实注册清单、运行配置和测试，记录差异。
 2. 在 Git 仓库内先看 `git status --short`、`git diff` 和 `git diff --cached`。解压目录无 Git 时保留原包或源码副本。保护已有工作，禁止用清空工作树、覆盖配置或重置历史的方式消除冲突。
 3. 写下本次目标、影响的插件、预期保持的行为、可能失败的路径和验证方法。沿调用链查找直接导入、动态加载、资源路径、工具 Schema、Skills、测试和部署清单。共享模块默认影响五套插件。
 4. 修复缺陷先补能复现的测试。按同一业务目的组织修改，避免顺带改名、全库格式化、引入无关依赖。遇到与需求无关的既有问题，单独记录。
 
-## 2. 在正确的位置修改
+### A2. 在正确的位置修改
 
 | 变更 | 唯一维护位置与检查 |
 | --- | --- |
-| 插件身份、预设、能力开关 | profiles/<工作区>/profile.json 与 plugins/analyst、adapters/dsh。保留插件名、状态目录、绑定来源、预载与测试环境差异 |
+| 插件身份、预设、能力开关 | `profiles/<工作区>/profile.json` 与 plugins/analyst、adapters/dsh。保留插件名、状态目录、绑定来源、预载与测试环境差异 |
 | 飞书事件、工具、消息 | adapters/dsh、adapters/mcp、adapters/feishu。chat.js 只做装配，新增逻辑放到对应职责模块 |
 | 数据与授权 | packages/authorization、query、connectors、knowledge、evidence。公共模块不得反向依赖 adapters 或某个分析师实例 |
 | 分析与展示 | packages/contracts、analysis-model、presentation。改契约后执行 `node packages/contracts/export-schemas.js`，检查四份 Schema 和旧数据兼容性 |
 | 公共与领域技能 | skills、skills/allowlist.json、domains、profiles。区分已分发、模型可选、宿主预载。禁止扩大引用路径或复制整套工作区 |
 | 构建、升级、恢复 | scripts 和 deployment/desktop。dist 由 npm run build 生成，不直接编辑。保留旧版本文件索引支持升级与回退 |
 
-## 3. 必须保持的行为
+### A3. 必须保持的行为
 
 - 默认宿主为 DSH Desktop。保留市场、ACE、制造、仓库和测试五套独立插件与现有八个公开导出。各自的会话、授权、查询证据、缓存、附件和交付目标彼此隔离。测试插件不得加载生产元数据模块或生产 ODS 注入逻辑。
 - 单轮执行授权只由 packages/authorization/turn-grants.js 定义。消息准入最长 120 秒，首次可信 relay 开始计时，五套均为 20 分钟。重试、作图和本轮 CSV 共用原截止点，不能续期。超时、取消或身份失效后禁止新查询和迟到结果交付。独立 /csv 和外部请求各有自己的限制。
@@ -33,7 +63,7 @@ Plugin（`plugins/`）是 DSH 接入、注册及部署单元；Package（`packag
 - ads-summary.js 与 summarize_ads_daily 已退役。不得恢复旧工具、提示或兼容分支。保留 sample-scope.js 对单条四列样例的表、字段和日期检查。普通查询沿用已有授权。删除模块时同步检查源码、Skill 指引、工具目录、展示、测试和五套产物。历史迁移索引和回退摘要保留原名。
 - 禁止为让测试通过而跳过断言、泛化白名单或重写旧安装基线。tests/baseline.json 中确需调整的预期逐项审查，记录路径、理由和影响。deployment/desktop/original.json 仅用于识别原始安装。
 
-## 4. 验证与放行
+### A4. 验证与放行
 
 在工程根目录运行。使用 Node.js 24、npm、Python 3。首次准备或锁文件变动后运行第一条命令。
 
@@ -46,9 +76,9 @@ npm run verify
 - 授权或生命周期变更覆盖到期前 1 毫秒、到期整点、重放、换用户、取消和跨轮。工具变更核对五套注册、可见和调用集合。渲染变更另跑 `npm run verify:render`，记录字体与 Python 环境。
 - 迁移变更可用 `SNAPSHOT_DIR=/可信快照绝对路径 npm run verify` 对照旧版。该命令执行快照代码。部署变更必须在临时目录演练正常升级、外部修改拒绝、中断恢复和整体回退。发布候选包需两次构建对比 dist/SHA256SUMS，再解压到新目录复验。
 - 失败时查明原因，修复后重跑。未能完成的验证明确标记原因、残余风险和复验办法。离线测试不能证明真实飞书送达或生产环境可用。
-- 修改代码本身不授权提交、推送、合并、操作真实桌面或发送外部消息。发布须有明确授权，按 docs/DESKTOP.md 先预检、停机、备份、整体更新再校验。出现错绑、越权、串数据或重复投递时暂停接入并按手册回退。
+- 修改代码本身不授权提交、推送、合并、操作真实桌面或发送外部消息。发布须有明确授权，按 docs/DESKTOP-INSTALLATION.md 与 docs/UPGRADE-AND-ROLLBACK.md 先预检、停机、备份、整体更新再校验。出现错绑、越权、串数据或重复投递时暂停接入并按手册回退。
 
-## 5. 修改记录是交付的一部分
+### A5. 修改记录是交付的一部分
 
 每次有效修改在 CHANGELOG.md 的“未发布”下新增一条，保留已有历史，按需填入下列字段。版本发布时将对应条目归入实际版本，检查 package.json 和 package-lock.json 一致。版本号、提交号和验收结果只能填写真实值。维护规则变化时同步更新本文件。
 
@@ -371,3 +401,427 @@ SQL
 - 11:28 UTC，话题内的一条 `/new` 已到 DSH，派发结果是 `ignored`，没有匹配的重置记录和出站回执。该条消息被忽略的具体原因尚未确认。
 - 11:31 UTC，另一条普通群聊消息进入 DSH 后，日志显示本地授权发现及只读 SQL 成功。收件提示和最终回复的出站类型均为 `thread`，最终回执为 `feishu_send: confirmed`。用户确认在飞书看到了回复。
 - 11:33 UTC，另一条话题内的 `/new` 派发结果为 `handled`，宿主保存了重置记录，`chat-in` 为 `new-conversation`，回复进入同一话题。回查 11:31 的历史轮次时，旧投递和轮次日志仍在，当前会话登记已随重置更新。
+
+---
+
+## B. 工程地图、业务本体与演化参考
+
+**阅读对象**　项目负责人、数据工程师、插件开发者与后续维护 Agent<br>
+**基线**　2026-12-31，Data-Agent-1.1.0-Source.zip 和 Data-Agent-1.1.0-Plugins.zip。路径相对源码根目录。<br>
+**核心问题**　谁能在什么会话里，按什么业务口径，使用哪些数据，得到什么可以复核的回答？
+
+> 一次问数有三条需要同时成立的关系。分析师身份决定谁在回答，当前授权决定它能读什么，查询证据决定它可以声称什么。把这三条关系分别追到源码，比记住目录树更有用。
+
+## 导读
+
+| 想解决的问题 | 阅读位置 |
+|---|---|
+| 两个 ZIP、五个分析师、六个插件到底什么关系 | 第 1 节 |
+| 改代码应该去哪个目录，为什么这样分 | 第 2、3 节及附录 A |
+| 如何用实体、关系和约束描述整个系统 | 第 4 节 |
+| 一条飞书消息怎样变成有证据的回答 | 第 5 节 |
+| 代码怎样变成桌面上可用的插件 | 第 6 节 |
+| 系统如何从历史版本演化，未来怎么扩展 | 第 7、8 节 |
+
+**证据标记**　“现状”来自代码、清单和测试。“设计解释”是根据这些实现推导的取舍。“建议”表示未交付的改进。本体图是对实现的概念建模，图中实体不一定对应数据库表或独立类。图使用 Mermaid 语法，每张图后都有文字说明。
+
+## 1. 先看全局，分清维护、发布和运行
+
+```mermaid
+flowchart TB
+  subgraph Source[源码工程]
+    T[分析师模板] --> B[构建脚本]
+    P[五份分析师配置] --> B
+    C[公共业务模块与适配器] --> B
+    S[公共及领域技能] --> B
+    F[共享卡片源码] --> B
+  end
+  B --> A[五个分析师 Bundle]
+  B --> K[五套 Skills 工作区内容]
+  B --> G[一个共享卡片 Bundle]
+  A --> I[部署管理器]
+  G --> I
+  K --> I
+  I --> D[桌面 Profile 与依赖]
+  I --> W[技能工作区]
+  D --> H[DSH Desktop 与 Cordis]
+  W --> H
+  E[本机环境绑定和凭据] --> H
+  H --> Q[问数与交付]
+```
+
+**源码包**保留可维护的程序、配置、测试和构建方法。**插件包**提供安装程序所需文件、已构建的插件归档和技能内容。**本机运行环境**另有 DSH、用户 Profile、账号绑定、凭据、会话和渲染依赖。源码与插件包不需要合并到一个开发目录。
+
+五个分析师使用同一种装配方式。构建器逐个读取配置，展开模板和公共实现，产生五个具名、可以分别安装的 npm Bundle。共享卡片有自己的入口、补丁和发布版本，因此独立维护。**源码上是两类插件，发布时是六个包，业务上是五个分析师。** 官方 IM Bundle 属于宿主前置依赖，不计入这六个自研包。
+
+| 配置目录或独立包 | 安装名称 | 分发的 SKILL.md | 业务差异 |
+|---|---|---:|---|
+| `profiles/market-analyst/` | `dsh-market-analyst` | 18 | 市场预载，包含市场和 ACE 两套扩展 |
+| `profiles/ace-analyst/` | `dsh-market-analyst-1c0c` | 17 | 复用市场历史标识，独立身份和 ACE 领域方法 |
+| `profiles/manufacturing-analyst/` | `dsh-manufacturing-analyst` | 16 | 制造场景的独立机器人和工作区 |
+| `profiles/warehouse-analyst/` | `dsh-warehouse-production` | 16 | 保留仓库预设、指标卡与环图请求识别 |
+| `profiles/query-agent-test/` | `dsh-desktop-gateway-probe` | 16 | 专用探针，状态目录名为 dsh-desktop-gateway，排除生产专属模块 |
+| `plugins/shared-feishu-card/` | `dsh-shared-feishu-card` | — | 1.0.3，宿主共享输出，有独立版本周期 |
+
+例如修正查询超时，只改一份公共代码，再重建五份插件。只修改 ACE 技能时，市场与 ACE 都需复测，因为它们共同引用这份内容。**源码复用关系决定回归测试范围，安装选择决定本次实际影响哪些机器人。**
+
+## 2. 每个目录的业务职责与技术联系
+
+### 2.1 根目录与工程管理
+
+| 位置 | 解决的业务问题 | 技术联系及划分理由 |
+|---|---|---|
+| `plugins/` | 向 DSH 提供可部署的分析师与共享输出 | 通过 npm 包声明、Cordis 补丁和入口说明宿主如何装配，隔离宿主协议变化 |
+| `profiles/` | 哪位分析师负责哪类任务 | 配置描述身份、预设、状态目录、业务域与功能开关。构建时注入，避免按机器人复制逻辑 |
+| `skills/` | 分析师如何选源、统计、解释和呈现 | 方法文档与允许引用的资料按配置分发，模型可在授权范围内选择 |
+| `domains/` | 不同业务如何理解同一个词或同一张表 | 维护业务域知识和专用范围判断，降低领域变化对通用查询的影响 |
+| `adapters/` | 如何接入桌面、工具和飞书 | 把消息和回执转换成公共模块需要的上下文，承担外部接口变化 |
+| `packages/` | 哪些结果可以信任、复核与披露 | 集中实现查询、校验、授权、映射和分析契约，可独立测试 |
+| `config/` | 安装前如何确认配置结构与依赖 | 维护 Schema、示例和参考锁。本机凭据另存 |
+| `scripts/` | 如何从同一源码重复生成交付物 | 读取模板、配置和技能，生成、打包和校验发行物 |
+| `deployment/` | 如何让目标工作站使用这一版本 | 识别宿主、安装、激活、迁移、备份、恢复，与业务问数分开 |
+| `tests/` | 如何证明改动不会破坏原行为 | 业务断言、宿主模拟、事务测试和基线摘要共同验证 |
+| `docs/` | 如何交接、复核和排障 | 保存迁移关系、环境要求和验收边界。版本不同的报告按版本阅读 |
+| `dist/` | 本次可以安装什么 | 构建生成，插件包中可见。修改源文件后重建，避免手改副本造成漂移 |
+
+根目录的 `AGENTS.md` 负责引导，`agent.md` 规定维护边界，`CHANGELOG.md` 记录实际修改。README 提供使用入口。package.json 定义工程命令和版本，package-lock.json 锁定根工程；插件及宿主依赖还有独立声明和锁文件。.gitlab-ci.yml 将可移植检查与手动 macOS 宿主检查分开。
+
+### 2.2 模板、配置与部署子目录
+
+| 路径 | 上游 → 本目录 → 下游 | 为什么放在这里 |
+|---|---|---|
+| `plugins/analyst/` | profile + package.template.json + cordis.patch.yml.tmpl + entrypoints.json → 构建器 → 五套包 | 插件名和预设可变，公开入口和装配方式共用 |
+| `plugins/shared-feishu-card/` | 宿主输出事件 → 独立输出适配与绘图 → 飞书回执 | 为宿主提供默认展示。分析师专用回复另有证据和期限要求，不能让两条路径同时发送同一答案 |
+| `config/defaults/` | 验证过的依赖解析 → pnpm 参考锁 → 环境复核 | 说明已验证组合。实际机器可能还安装其他插件，不能覆盖用户锁文件 |
+| `config/examples/` | 采购装配示例 → 新分析师配置草案 | 示例不会自动安装或产生真实身份 |
+| `config/schemas/` | 分析师声明、部署绑定 → 结构约束 | 结构正确后还需运行时代码校验身份、可信地址、文件权限 |
+| `deployment/desktop/` | CLI 参数 + 发布清单 + 现有 Profile → 计划、暂存、校验和切换 | 将写入操作集中管理，控制现场变更与中断风险 |
+| `deployment/migrations/` | 1.0.0、1.0.1、历史 Mac 差异、共享卡片 1.0.2 指纹 → 旧版识别 | 旧版识别依据是受管文件内容，未知漂移需人工判断 |
+
+**设计解释**　如果把机器人身份写入公共查询模块，调整一台机器就要重新改业务代码。如果把配置和令牌一起分发，发布包将难以跨环境复用。项目将相对稳定的分析师声明、机器上的启用顺序、运行时凭据分成三个对象，分别由构建器、DSH 和本机管理员维护。
+
+### 2.3 适配器与核心模块
+
+| 目录 | 技术职责和关键入口 | 与业务的联系 |
+|---|---|---|
+| `adapters/dsh/` | index.js 或 probe.js 进入，chat.js 装配。ingress、turn-routing、tool-session、output 分管接单、轮次、调用、回复 | 把“某人在这个群问了什么”绑定到对应分析师和授权轮次 |
+| `adapters/mcp/` | agent-tool.js 定义工具视图，gateway-mcp.js 处理 MCP 调用，ontology.js 连接本体能力 | 模型提出工具请求，受信上下文由程序提供。模型无需持有业务令牌 |
+| `adapters/feishu/` | 入站文本、话题、反馈、原生卡片、折叠、分页和 CSV | 保留原始会话目标，区分确认送达、部分成功和失败 |
+| `adapters/feishu/renderer/` | 分析师输出的身份检查、报告转换、图形生成及发送适配 | 同一分析结果可有不同载体，发送前仍受本轮截止时间约束 |
+| `packages/authorization/` | turn-grants.js、delivery-window.js、expiry-notice.js | 一次提问只获得本轮使用权，查询和展示不能自行续期 |
+| `packages/query/` | 日历、覆盖计划、来源连续性、QueryLedger 去重与重试 | “本月”“全部平台”“继续上次”分别涉及时间、覆盖和上下文边界 |
+| `packages/connectors/` | 外部服务客户端和结果归一化 | 隔离服务协议、错误码和超时处理 |
+| `packages/connectors/gateway/` | 授权目录、字段检查、参数化查询、能力声明、样例范围和错误结果 | 解决哪些对象可读、SQL 能否被网关接受、返回数据是否完整 |
+| `packages/connectors/openmetadata/` | 客户端、目录检索和生产适配 | 提供表及字段线索，是否可以读取数据由授权通路另行判定 |
+| `packages/knowledge/` | 本体模型、索引、补充知识和来源登记 | 定义业务对象、事实、指标及其联系，帮助解释用户语言 |
+| `packages/knowledge/mapping/` | registry、resolver、validation、discovery 和生命周期逻辑 | 将概念映射到候选物理对象，结合环境、有效期、元数据和可见性验证 |
+| `packages/evidence/` | SQL、量度、图表证据及十进制计算 | 防止错误币种、截断结果和未经验证的数值进入图表 |
+| `packages/contracts/` | contracts.js 定义契约，export-schemas.js 生成四份 JSON Schema | 约定各环节可以交付哪些字段，保持模型输出、程序和报告之间的兼容性 |
+| `packages/analysis-model/` | 分析结果、报告模型、可编辑文档导出、洞察存储与知识服务 | 分开维护本轮结论、展示结构和跨轮可复核的长期洞察 |
+| `packages/presentation/` | bot.mjs 收集观察，presentation-bridge.js 连接模型，compose、render、fallback 组织输出 | 决定数据如何被读者理解。图表失败时可保留可核验正文，不为展示反复查询 |
+
+**实际依赖方向**　构建时 scripts 读取多个目录。运行时 adapters/dsh 创建上下文，调用 MCP、飞书适配器和 packages。MCP 工具通过 runtime-binding 回到已绑定的工具执行函数，查询执行器再调用连接器。飞书协议相关功能在 adapters/feishu 与 packages/presentation 都有实现，属于当前工程的实际边界，不能把目录图理解为严格的单向函数调用栈。
+
+## 3. Skill 与领域知识如何协作
+
+每个技能目录以 SKILL.md 为方法入口。下面标有“有”的目录包含独立的 references 子目录，其完整路径在附录 A。文件存在、可由模型选择、被宿主注入、在本轮实际读取，是四个不同事实。构建器按 skills/allowlist.json 和 profile.domainSkills 配置引用；skill-session.js 和 query-skills.js 管理本轮加载。修改参考资料时检查白名单及测试摘要。不要把原本按需读取的长文全部塞进上下文。
+
+| 目录 | references | 业务问题及下一步联系 |
+|---|---|---|
+| `skills/qadataskills/` | 有 | 把模糊提问拆成对象、事实和待验证条件，为选源、指标和分析提供线索 |
+| `skills/source/` | 有 | 确定有哪些候选资产，结合授权目录与覆盖计划识别漏源 |
+| `skills/ontology-context/` | 有 | 用业务本体定位对象和关系，交给映射及元数据核验 |
+| `skills/metadata-query/` | 有 | 找真实列、类型和键，减少凭名称臆造 SQL |
+| `skills/metric-query/` | 有 | 确认时间、分母、单位、身份键和统计口径，约束聚合与解释 |
+| `skills/ods-postgres/` | 无 | 数仓只读边界，宿主有条件注入，不列入普通可选 Skill |
+| `skills/detail-query/` | 有 | 合法获取有限明细与样本，不能外推全量 |
+| `skills/aggregation-query/` | 有 | 总量、趋势、分组、贡献和去重，产出可核验的数据集 |
+| `skills/relational-query/` | 有 | 多表粒度、基数和关联策略，防止重复累计 |
+| `skills/process-analysis/` | 有 | 过程、转化和周期，要求可比较的队列及观察窗口 |
+| `skills/diagnostic-decision/` | 有 | 分解变化、验证可能机制、说明决策条件，区分贡献和因果 |
+| `skills/insight-analysis/` | 有 | 从已验证结果形成候选发现，保留证据与适用范围 |
+| `skills/data-visualization/` | 有 | 按比较、构成、趋势选择视觉编码及单位 |
+| `skills/create-viz/` | 有 | 根据实际可用绘图能力选择实现，生成成功后仍需发送确认 |
+| `skills/response-presentation/` | 有 | 组织结论、图表、明细、口径和限制，衔接展示工具 |
+| `skills/csv-export/` | 无 | 区分表明细和本轮分析结果，按原会话交付附件 |
+| `domains/ace/skills/ace-data-analysis/` | 有 | ACE 业务记忆与电商分析方法，ACE 与市场共同使用 |
+| `domains/marketing/skills/market-analysis/` | 有 | 营销业务场景和市场工作流，仅市场配置选装 |
+
+`domains/ace/`、`domains/marketing/` 分别是业务域边界，其下 `skills/` 收纳该域方法。市场域另有 `ads-scope.js`，程序以它匹配特定复合请求并限制查询范围。对普通问数不得强行施加广告字段。**方法由 Agent 按需选择，权限和证据由程序实施。** 表格行序不规定执行顺序，项目没有新增总控 Skill。
+
+## 4. 本体模型：对象、关系和约束
+
+这里建模的是 Data Agent 系统自身。系统还会消费“会员、订单、采购单”等企业业务本体；后者由 packages/knowledge 表示。两者的交点是“某次问题引用了哪个业务概念，最终由哪个有权限的物理对象提供证据”。
+
+### 4.1 主要实体与关系
+
+```mermaid
+erDiagram
+  ANALYST_PROFILE ||--o{ BUNDLE_VERSION : builds
+  ANALYST_PROFILE }o--o{ SKILL : selects
+  DESKTOP_PROFILE }o--o{ BUNDLE_VERSION : registers
+  ANALYST_PROFILE ||--o{ RUNTIME_BINDING : configured_in
+  SESSION ||--o{ TURN : contains
+  TURN ||--o| GRANT : acquires
+  TURN ||--o{ TOOL_CALL : requests
+  TOOL_CALL ||--o{ OBSERVATION : yields
+  BUSINESS_CONCEPT }o--o{ DATA_ASSET : maps_to
+  OBSERVATION }o--o{ DATA_ASSET : covers
+  ANALYSIS_RESULT }o--o{ OBSERVATION : cites
+  ANALYSIS_RESULT ||--o{ REPORT_MODEL : represented_as
+  REPORT_MODEL ||--o{ DELIVERY : sent_as
+  ANALYSIS_RESULT ||--o{ INSIGHT : supports
+```
+
+图中一对多表示可以跨版本、跨轮次或跨次发送产生多条记录。只对分析师 Bundle 画出构建来源，共享卡片独立构建。只对结构化分析画出报告路径，普通文本回复和直接 CSV 可以走其他分支。
+
+| 对象 | 如何识别 | 约束与维护责任 |
+|---|---|---|
+| 分析师声明 Analyst Profile | 工程 ID、插件名、状态目录、预设 | 决定配置差异和技能组合。一份声明跨版本生成多个发布对象 |
+| BundleVersion、Release | 包名 + 版本 + 归档摘要，发行清单用 releaseId | 版本描述功能，摘要核对内容。相同源码在不同工具链下可能产生不同压缩字节 |
+| Desktop Profile、Runtime Binding | 宿主 Profile 路径及有序 bundles、应用和租户绑定 | 同一个包可在不同环境安装，注册不证明已挂载，密钥引用不得写入源码 |
+| Skill、Tool | 技能名与引用白名单、工具名与参数 Schema | Skill 说明方法，Tool 提供可调用操作，实际可用性仍受会话和权限影响 |
+| Message、Session、Turn | 消息 ID、宿主 sessionId、轮次号 | 群聊核对提及与发送人，按话题归属会话。不得把“同一话题”当作“同一发件人” |
+| Grant | 可信 relay、session、turn、deadline、取消信号 | 每轮最多一份有效授权，不能在下一轮重放 |
+| Concept、Mapping、Asset | 业务概念、适用环境和期间、schema.table 与列 | 多对多映射。命中定义、物理存在、当前可读和业务覆盖各需独立证据 |
+| ToolCall、Observation、Evidence | 工具与规范化参数、访问状态、查询回执及字段引用 | 一轮可有多次访问。失败和截断也要记录，只有合格的证据才能支撑对应结论 |
+| Draft、Result、Report | 草案中的引用、分析结果 id、报告 analysis_id 与 analysis_digest | 草案表达意图，结果保存核验后的事实，报告决定展示组件和顺序 |
+| Delivery、Insight | 目标、发送状态、页码或回执；洞察 id、version、state、有效期 | 已发送不等于确认送达。确认送达也不会自动使洞察生效 |
+
+### 4.2 维护者必须辨清的三个标识
+
+- **会话与轮次**决定哪些调用和中间结果还能使用。查看 adapters/dsh/profile.js、conversation.js 和 packages/authorization/turn-grants.js。
+- **请求追踪标识**由 query-trace.js 在入站链路生成，贯穿多次工具操作。Gateway 的 request_id 属于某次外部回执，二者不可互换。一份答案可能引用多个回执。
+- **分析与报告关联**由 AnalysisResult.id、ReportModel.analysis_id 和 analysis_digest 保持。图表或 CSV 错位时先核对来源回执、列、单位与截断状态，再查渲染层。
+
+四种权威 Schema 位于 packages/contracts。修改时以 contracts.js 为源，生成并复核 AnalysisDraft、AnalysisResult、ReportModel、Insight 的字段变化。禁止为使图表通过而伪造 request_id、覆盖状态或单位。
+
+## 5. 动态模型：从一条消息到业务结论
+
+### 5.1 正常路径与失败分支
+
+```mermaid
+sequenceDiagram
+  participant U as 飞书用户
+  participant D as DSH 入口
+  participant A as 分析师与技能
+  participant T as 授权和工具执行
+  participant G as 目录及数据服务
+  participant R as 证据与报告
+  U->>D: 发送问题
+  D->>D: 核验机器人、租户、消息、会话与准入时间
+  D->>A: 投递可信 relay，启动本轮授权
+  A->>T: 按需读取技能与工具定义
+  loop 需要新证据且授权有效
+    A->>T: 提交工具参数
+    T->>T: 核对调用来源、期限、范围与重复请求
+    T->>G: 经许可查询或检索
+    G-->>T: 数据、回执或失败原因
+    T-->>A: 返回本轮观察与覆盖范围
+    T->>R: 捕获可用证据
+  end
+  alt 证据支持结论
+    A->>R: 准备展示并提交分析草案
+    R->>R: 核验结果、图表与单位
+    R->>U: 向原会话交付
+    U-->>R: 平台回执
+  else 覆盖不完整或时限已到
+    R->>U: 在允许范围内说明限制或发送安全提示
+  end
+```
+
+图中回执来自飞书平台。目录和业务查询可以多次往返，路径不要求每题都查本体或作图。运行由 DSH 调度，Agent 不能自行创建授权。
+
+| 节点 | 先读哪个文件 | 变更后必须验证 |
+|---|---|---|
+| 接收与排队 | adapters/dsh/ingress.js、profile.js、conversation.js | 错租户、群聊未提及、发送人不一致、过期消息和重复事件 |
+| 上下文与方法 | request-context.js、skill-session.js、skill-catalog.js | 当前业务日历、预载差异、引用越界、同轮重复载入 |
+| 轮次与工具 | tool-session.js、tool-fence.js、runtime-binding.js | 错目标、子调用、第二次输入、旧会话重放均不能取得原授权 |
+| 执行与观察 | query-execution.js、packages/query/query-flow.js | 参数错误、拒绝、超时、重复调用、结果截断。完全相同请求最多额外重试一次，限符合条件的暂时故障 |
+| 组织与交付 | packages/presentation/bot.mjs、adapters/dsh/output.js、adapters/feishu/report-delivery.js | 不同回执不得混用，分页中途失败须报告部分成功，不得重发已确认内容 |
+
+表中未写目录的 JS 文件与同一行首个文件同目录；以 adapters/dsh 为默认入口目录。
+
+### 5.2 示例：为什么查到会员表仍然答不出全平台新增会员
+
+假设业务问“上月全平台新增会员有多少，按渠道展示”。以下为维护演练，不代表真实数据。
+
+1. **语义**　metric-query 要区分首次注册、首次进入会员体系和新出现的邮箱。若不同口径会改变答案且证据不足，应先澄清。
+2. **覆盖**　source 与 ontology-context 找到候选平台和实体。metadata-query 校验列与时间含义。query-coverage 跟踪已观察的资产。只拿到一个渠道的回执无法证明所有平台都被覆盖。
+3. **计算**　先确定按渠道计数还是跨渠道统一去重。相同用户跨渠道出现时，各渠道之和不一定等于全局去重人数。若无统一身份键，说明不可可靠合并。
+4. **执行**　通过本轮可用的 query_sql 提交参数化查询。Gateway 参考能力比完整 PostgreSQL 窄。对 422 先查具体错误和远端能力，不能假定日期函数、窗口函数或任意语法组合都可执行。
+5. **回答**　若只查到 Yotpo，就写明“已核验 Yotpo，其他平台未确认”，给出本次实际统计对象。不可将不同邮箱数直接改名为新增会员。渠道重叠时避免使用暗示互斥构成的饼图。
+6. **定位缺陷**　漏平台查 source、mapping 与覆盖计划；重复计数查关联基数和统计粒度；数据库结果正确但图错查 chart-evidence 与展示桥；有卡片计划却没收到查 output 与实际发送回执。
+
+### 5.3 生命周期约束
+
+- 入站消息的准入窗口最长 120 秒。若可信 relay 在 T0 通过，统一截止点 D = T0 + 1,200,000 毫秒。第 15 分钟首次作图也只剩 5 分钟。达到 D 时停止新受控操作；轮次提前结束会撤销工具访问权。输出适配器可在 turn/end 后处理本条回复，必须保留原始截止点，不能借此重新查数。
+- 直接 /csv、受轮次约束的表导出、按当前查询回执导出分析结果是不同路径。分别核对消息绑定、剩余时间、截断、幂等和附件送达状态。
+- Insight 存储定义 draft、active、review_required、invalidated、superseded。代码中只有满足结构化交付已确认、期限有效、来源完整且注入 knowledgeService 等条件才调用 offer。默认入口是否实际接入须另查，不能宣称每次问数都自动写入长期知识。
+
+## 6. 构建、安装与恢复模型
+
+```mermaid
+flowchart LR
+  A[维护源] --> B[构建和打包]
+  B --> C[校验候选版本]
+  C --> D[隔离暂存]
+  D --> E[已安装]
+  E --> F[绑定已校验]
+  F --> G[已注册]
+  G --> H[宿主实际加载]
+  H --> I[业务验证]
+  D -->|中断或失败| J[检查事务并恢复]
+  E -->|需要撤销| K[回滚最近事务]
+  G -->|禁用| E
+```
+
+这是首次安装的推荐顺序。安装、配置、注册和已加载是各自独立的状态字段。旧版升级通常保留原有启用顺序；禁用不删除绑定。1.1.0 中 register 和 enable 走同一个 activation 分支，注册会影响下次启动，不能当作单纯登记信息。
+
+| 步骤 | 执行程序与数据 | 判定依据 |
+|---|---|---|
+| 构建 | scripts/files.mjs 读取 profiles，build.mjs 组合模板、公共代码、领域及技能，生成 analyst.js 和补丁 | 五个分析师清单、共享包信息及 dist/release.json |
+| 打包 | npm run build:plugins 运行构建和 pack-check.mjs --write | dist/plugins 下六个 tgz、index.json 及 dist/SHA256SUMS |
+| 发布 | scripts/release-zip.py 组装 Source 与 Plugins 包，prepare-offline.mjs 处理离线素材 | 源码包才是维护入口。插件包只带部署所需子集，不在其中执行源码构建命令 |
+| 预览 | deployment/desktop/manage.mjs 解析目标，registry.mjs 检查归档和旧指纹，host.mjs 识别桌面宿主 | 查每个目标的 id、版本、已受管状态和计划。预览成功不证明主机兼容 |
+| 切换 | suite.mjs 在暂存 Profile 调用桌面自带包管理器，journal.mjs 提交计划 | 受管文件、Profile、技能和清单一致。首次安装不自动激活业务机器人 |
+| 启用 | 环境绑定与凭据经校验后，按官方 IM、共享卡片、分析师的次序装配 | 目标实际出现在 dsh.profile.bundles，重启后再验挂载和业务 |
+| 异常 | 未完成事务使用 recover，已完成事务要撤销时使用 rollback | 先检查 pending、锁及变更冲突。回滚以最近事务为单位，一次可能只撤销启用或配置，不能假定回到了上一发布版 |
+
+**现场路径**（默认布局，不进入 Git）
+
+- `~/.dsh/profiles/desktop/package.json` 保存宿主依赖与有序注册列表；同级 node_modules 为安装结果。
+- `~/.dsh/data-agent/environments/<分析师ID>/` 保存绑定和私有凭据引用。新环境目录缺失时才走旧绑定兼容逻辑，空模板可能阻止回退到旧绑定。
+- `~/.local/state/<state>/empty-workspace/.dsh/skills/` 存放工作区技能。state 从声明读取，不能用插件名猜测。
+- `~/.data-agent/suite/` 保存 inventory.json、归档、事务及恢复记录。旧 deploy:* 和新 desktop:* 使用不同事务体系，不混用。
+- 当前适配器明确检查 macOS ARM64、Desktop 0.4.0-rc.2 及相应 Node 运行时。新环境先打开 Desktop 初始化 Profile，再完整退出。其他版本先审查 host.mjs 与依赖兼容性。
+
+**诊断陷阱**　manage.mjs 的 verify 退出码检查至少有一个受管包。inspect 会把共享卡片列入结果；如果仅共享包受管而指定分析师从未安装，不能只凭退出码判断选装成功。逐项检查目标 installed、managed、integrityError、configured、registered，以及宿主给出的实际加载证据。loaded 为 not-checked 或 hostMountVerified 为 false 表示未验证。该项应补专项回归。
+
+## 7. 演化模型与变更传播
+
+### 7.1 已发生的演化
+
+| 基线 | 主要问题与改动 | 后续维护要保留的能力 |
+|---|---|---|
+| 原始 d9c9130 运行快照 | 五套运行副本存在重复，差异散落在入口和资源中 | 通过 docs/file-map.json 追溯 94 个相对路径，识别真实身份与差异 |
+| 1.0.0 | 将公共行为收敛到一份源码，按配置生成独立副本，统一 20 分钟执行期限 | 共享实现和隔离状态同时成立 |
+| 1.0.1 | 加入维护约定、变更记录，移除旧广告汇总，保留受限样例检查 | 旧基线可识别，已退役实现不能重新进入新产物 |
+| 1.1.0 | 把共享卡片纳入工程，形成六个 Bundle，支持选装、配置、启用、升级和事务恢复 | 宿主配置与工程声明分离，首次安装默认禁用，旧版指纹可迁移 |
+
+技术演化的主线是先把重复实现合并，再把稳定能力和业务差异分开，最后把交付与恢复作为独立责任。旧 ZIP 是迁移证据，不作为新的开发分支。1.0.0 与 1.0.1 分别有 814 项受管文件与 1.1.0 迁移清单一致，这不能证明真实工作站从未被修改。
+
+### 7.2 未来改动如何判断影响面
+
+| 需求 | 最小入口 | 传播与验收 |
+|---|---|---|
+| 增加采购分析师 | config/examples 的采购模板、独立 profile、可选采购域和引用清单 | 检查身份唯一性、技能隔离、安装与禁用。tests/profiles.test.mjs 当前断言五个目标，新增时同步审查数量、具体身份与测试基线，不能只删断言 |
+| 改市场指标口径 | 先确认定义归属，再查领域 Skill、本体映射和结果契约 | 用同一题对照新旧口径，覆盖缺映射、时间边界和跨渠道去重；记录适用日期 |
+| 降低 PG SQL 错误率 | 先按实际失败回执分类，再改相关 Skill、query-sql.js、sql-capabilities.js 或执行器 | 分开评估首次执行、修复后成功和业务正确率。当前没有通用 SQL AST 预检与自动改写闭环，此项属于建议 |
+| 改共享卡片 | plugins/shared-feishu-card 与公共标签清理函数 | 同时测默认输出和分析师专用输出，核对目标、重复发送、失败降级和插件独立版本 |
+| 换 DSH 版本 | host.mjs、参考锁、peer 依赖、装配模板 | 先做宿主加载、联网和离线装包、升级回退，再更新兼容矩阵 |
+| 改公开契约 | contracts.js 和调用方 | 重生成 Schema，回放旧数据、检查导出、版本与兼容策略 |
+
+### 7.3 设计取舍
+
+- **复用和隔离**　构建副本会增加包大小，但避免要求五个运行实例共享同一份可变状态。公共改动必须测试全部消费者。
+- **自主分析和确定性约束**　业务方法适合写入 Skill，身份、时间、数据权限、证据绑定和发送幂等由程序判定。不要让一条提示词承担程序必须执行的拒绝逻辑。
+- **可恢复性和便利性**　停机、暂存、指纹核对和备份增加部署成本。换来的能力是出现漂移能拒绝覆盖，失败后能定位受影响资源。用户私有数据不应随版本回退被清除。
+- **证据和解释**　语义映射、查询回执和分析判断各自记录依据。业务定义变化时先定位变化发生在哪一层，避免把业务问题误修成图表问题。
+
+## 8. 维护证据和阅读顺序
+
+- 结构入口见 docs/ARCHITECTURE.md、plugins/README.md、scripts/build.mjs。部署行为对照 docs/DESKTOP-INSTALLATION.md、docs/UPGRADE-AND-ROLLBACK.md 与 deployment/desktop/suite.mjs。
+- 业务回归见 tests/behavior.test.mjs。分析师配置、工具和模拟宿主见 profiles.test.mjs、host.test.mjs。退役检查见 maintenance.test.mjs。旧文件事务见 desktop.test.mjs，新套件事务见 suite.test.mjs。以上测试文件均在 tests/。
+- 1.1.0 基线复核过 47 项可移植测试及 851 项发布摘要。六个归档解包后的文件内容与重建结果一致，跨工具链压缩字节有差异。历史数字只用于对照，不作为后续版本固定通过阈值。
+- docs/ACCEPTANCE.md 记录原交付方的 macOS 隔离验证。当前文档没有新增真实飞书、企业账号、生产数据库或 GUI 联调结论。每次维护重新记录本次证据，不能继承上一版“通过”的结论。
+
+## 附录 A · 源码目录逐项索引
+
+以下从 1.1.0 源码 ZIP 实际路径生成。每行列出直接文件的代表项，子目录另列。带 references 的目录用于对应 Skill 的按需参考资料，能否访问仍取决于白名单。新增或移除目录时同步维护本表、相应职责表和变更记录。
+
+| 源码路径 | 直接文件数 | 代表文件或下级职责 |
+|---|---:|---|
+| `adapters/` | 0 | 组织子目录 dsh、feishu、mcp |
+| `adapters/dsh/` | 27 | `bindings.js`、`chat-lifecycle.js`、`chat.js` 等 |
+| `adapters/feishu/` | 8 | `analysis-csv.js`、`csv-export.js`、`feedback.js` 等 |
+| `adapters/feishu/renderer/` | 6 | `feishu-output.js`、`identity.js`、`index.js` 等 |
+| `adapters/mcp/` | 4 | `agent-tool.js`、`gateway-mcp.js`、`ontology-stdio.js` 等 |
+| `config/` | 0 | 组织子目录 defaults、examples、schemas |
+| `config/defaults/` | 1 | `desktop-pnpm-lock.reference.yaml` |
+| `config/examples/` | 1 | `procurement.profile.template.json` |
+| `config/schemas/` | 2 | `analyst-profile.schema.json`、`deployment-binding.schema.json` |
+| `deployment/` | 0 | 组织子目录 desktop、migrations |
+| `deployment/desktop/` | 9 | `cli.mjs`、`host.mjs`、`journal.mjs` 等 |
+| `deployment/migrations/` | 4 | `1.0.0.json`、`1.0.1.json`、`macmini-drift.json` 等 |
+| `docs/` | 13 | `ACCEPTANCE-1.0.1.md`、`ACCEPTANCE.md`、`ADD-NEW-ANALYST.md` 等 |
+| `domains/` | 0 | 组织子目录 ace、marketing |
+| `domains/ace/` | 0 | 组织子目录 skills |
+| `domains/ace/skills/` | 0 | 组织子目录 ace-data-analysis |
+| `domains/ace/skills/ace-data-analysis/` | 1 | `SKILL.md` |
+| `domains/ace/skills/ace-data-analysis/references/` | 1 | `ace-memory.md` |
+| `domains/marketing/` | 1 | `ads-scope.js` |
+| `domains/marketing/skills/` | 0 | 组织子目录 market-analysis |
+| `domains/marketing/skills/market-analysis/` | 1 | `SKILL.md` |
+| `domains/marketing/skills/market-analysis/references/` | 1 | `market-memory.md` |
+| `packages/` | 0 | 组织子目录 analysis-model、authorization、connectors、contracts、evidence、knowledge、presentation、query |
+| `packages/analysis-model/` | 7 | `analysis-result.js`、`api.js`、`docx_export.py` 等 |
+| `packages/authorization/` | 3 | `delivery-window.js`、`expiry-notice.js`、`turn-grants.js` |
+| `packages/connectors/` | 0 | 组织子目录 gateway、openmetadata |
+| `packages/connectors/gateway/` | 8 | `authorization-catalog.js`、`gateway-client.js`、`inspection.js` 等 |
+| `packages/connectors/openmetadata/` | 3 | `metadata-query-core.js`、`openmetadata-client.js`、`production-metadata.js` |
+| `packages/contracts/` | 6 | `AnalysisDraft.schema.json`、`AnalysisResult.schema.json`、`Insight.schema.json` 等 |
+| `packages/evidence/` | 6 | `chart-binding.js`、`chart-evidence.js`、`decimal-math.js` 等 |
+| `packages/knowledge/` | 7 | `ontology-core.js`、`ontology-enrichment.json`、`ontology-enrichment.schema.json` 等 |
+| `packages/knowledge/mapping/` | 8 | `contracts.js`、`discovery.js`、`lifecycle.js` 等 |
+| `packages/presentation/` | 11 | `bot.mjs`、`compose.mjs`、`feishu.mjs` 等 |
+| `packages/query/` | 5 | `business-calendar.js`、`calendar-periods.js`、`query-coverage.js` 等 |
+| `plugins/` | 1 | `README.md` |
+| `plugins/analyst/` | 3 | `cordis.patch.yml.tmpl`、`entrypoints.json`、`package.template.json` |
+| `plugins/shared-feishu-card/` | 8 | `cordis.patch.yml`、`feishu-output.js`、`identity.js` 等 |
+| `profiles/` | 0 | 组织子目录 ace-analyst、manufacturing-analyst、market-analyst、query-agent-test、warehouse-analyst |
+| `profiles/ace-analyst/` | 1 | `profile.json` |
+| `profiles/manufacturing-analyst/` | 1 | `profile.json` |
+| `profiles/market-analyst/` | 1 | `profile.json` |
+| `profiles/query-agent-test/` | 1 | `profile.json` |
+| `profiles/warehouse-analyst/` | 1 | `profile.json` |
+| `scripts/` | 10 | `build.mjs`、`files.mjs`、`host-smoke.mjs` 等 |
+| `skills/` | 1 | `allowlist.json` |
+| `skills/aggregation-query/` | 1 | `SKILL.md` |
+| `skills/aggregation-query/references/` | 3 | `aggregation-checks.md`、`analysis-datasets.md`、`statistical-validation.md` |
+| `skills/create-viz/` | 3 | `LICENSE`、`SKILL.md`、`SOURCE.json` |
+| `skills/create-viz/references/` | 2 | `CONNECTORS.md`、`upstream-skill.md` |
+| `skills/csv-export/` | 1 | `SKILL.md` |
+| `skills/data-visualization/` | 3 | `LICENSE`、`SKILL.md`、`SOURCE.json` |
+| `skills/data-visualization/references/` | 1 | `upstream-skill.md` |
+| `skills/detail-query/` | 1 | `SKILL.md` |
+| `skills/detail-query/references/` | 1 | `detail-validation.md` |
+| `skills/diagnostic-decision/` | 1 | `SKILL.md` |
+| `skills/diagnostic-decision/references/` | 2 | `causal-decision.md`、`decomposition.md` |
+| `skills/insight-analysis/` | 1 | `SKILL.md` |
+| `skills/insight-analysis/references/` | 1 | `lifecycle.md` |
+| `skills/metadata-query/` | 1 | `SKILL.md` |
+| `skills/metadata-query/references/` | 1 | `asset-validation.md` |
+| `skills/metric-query/` | 1 | `SKILL.md` |
+| `skills/metric-query/references/` | 1 | `metric-validation.md` |
+| `skills/ods-postgres/` | 1 | `SKILL.md` |
+| `skills/ontology-context/` | 1 | `SKILL.md` |
+| `skills/ontology-context/references/` | 3 | `evidence-adapter.md`、`mapping-resolver.md`、`mcp-contract.md` |
+| `skills/process-analysis/` | 1 | `SKILL.md` |
+| `skills/process-analysis/references/` | 2 | `cohort-funnel.md`、`temporal-state.md` |
+| `skills/qadataskills/` | 1 | `SKILL.md` |
+| `skills/qadataskills/references/` | 6 | `analytical-methods.md`、`cases.md`、`framework-generation.md` 等 |
+| `skills/relational-query/` | 1 | `SKILL.md` |
+| `skills/relational-query/references/` | 2 | `execution-validation.md`、`join-patterns.md` |
+| `skills/response-presentation/` | 1 | `SKILL.md` |
+| `skills/response-presentation/references/` | 3 | `analysis-model.md`、`delivery-decisions.md`、`presentation-contract.md` |
+| `skills/source/` | 1 | `SKILL.md` |
+| `skills/source/references/` | 1 | `tools.md` |
+| `tests/` | 8 | `baseline.json`、`behavior.test.mjs`、`desktop.test.mjs` 等 |
+
+### 生成目录如何对应源码
+
+- `dist/plugins/` 存档六个安装包及 index.json。根 release.json 关联发行版本，SHA256SUMS 用于内容校验。
+- `dist/<分析师ID>/plugin/` 放声明、入口和公共运行代码。其下 adapters、packages、domains 的子目录继承相应源码职责，analysis-model 兼容入口保留原公开路径。模板变量已展开，不能反向编辑这些文件。
+- `dist/<分析师ID>/skills/` 展开公共和领域技能及其参考资料。每个目标的 manifest.json 记录受管文件，不能把分发总数当作模型可调用数。
+- `dist/shared-feishu-card/plugin/` 放共享卡片包和构建注入的标签清理逻辑。没有独立分析师技能工作区。
