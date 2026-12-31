@@ -77,7 +77,9 @@ test('Feishu groups open one DSH session per topic and keep replies in the admit
         deliveredTo: (key, id) => messages.find(m => m.delivery.trigger.key === id && sessions.get(key)?.sessionId === m.sid)?.sid,
         async ensure(spec) {
           const sessionId = sessions.get(spec.key)?.sessionId ?? `im-${sessions.size + 1}`;
-          const record = {...spec, sessionId, generation: 0};
+          // RC2's stored session schema exposes the default chat, not a bindings array.
+          const {bindings: _bindings, ...persisted} = spec;
+          const record = {...persisted, sessionId, generation: 0};
           sessions.set(spec.key, record);
           return record;
         },
@@ -148,8 +150,7 @@ test('Feishu groups open one DSH session per topic and keep replies in the admit
   assert.equal(replies.length, beforeMismatch, 'never publish to a sibling topic');
 
   const oldRecord = [...sessions.values()].find(s => s.sessionId === first.sessions[0]);
-  oldRecord.chat = keyFor(group.id);
-  oldRecord.bindings = [{chat: oldRecord.chat, home: true, thread: 'om_first'}];
+  assert.equal(oldRecord.bindings, undefined);
   const followup = await receive('om_follow', {root: 'om_first', threadId: 'omt_first'});
   assert.deepEqual(followup.sessions, first.sessions);
   assert.equal(sessions.get(oldRecord.key).chat, firstTopic);
@@ -158,6 +159,25 @@ test('Feishu groups open one DSH session per topic and keep replies in the admit
   assert.equal(nativeBinding(activity, {chat: firstTopic}, bot)?.target.chat.type, 'thread');
   assert.equal(nativeBinding(activity, {chat: secondTopic}, bot), undefined);
   assert.deepEqual(opened, [firstTopic, secondTopic]);
+
+  const currentRecord = sessions.get(oldRecord.key);
+  for (const wrong of [
+    {chat: secondTopic}, {chat: keyFor(group.id)}, {chat: undefined}, {owner: 'different-analyst'},
+    {bindings: []}, {bindings: null}, {bindings: [{chat: secondTopic, home: true}]}
+  ]) {
+    sessions.set(oldRecord.key, {...currentRecord, ...wrong});
+    const beforeDeliveries = messages.length;
+    const answer = await receive(`om_reject_${marks.length}`, {root: 'om_first', threadId: 'omt_first'});
+    assert.equal(answer.sessions, undefined);
+    assert.equal(messages.length, beforeDeliveries);
+    assert.deepEqual(marks.at(-1), ['chat-in', 'delivery-failed']);
+  }
+  const parentChat = keyFor(group.id);
+  sessions.set(oldRecord.key, {...currentRecord, chat: parentChat,
+    bindings: [{chat: parentChat, home: true, thread: 'om_first'}]});
+  const legacyFollowup = await receive('om_legacy_follow', {root: 'om_first', threadId: 'omt_first'});
+  assert.deepEqual(legacyFollowup.sessions, first.sessions, 'migrate a verified legacy parent/topic binding');
+  assert.equal(sessions.get(oldRecord.key).chat, firstTopic);
 
   const topicPost = await receive('om_topic', {parent: topic, threadId: 'omt_topic'});
   const topicFollowup = await receive('om_topic_follow', {parent: {...topic, type: 'group'}, root: 'om_topic', threadId: 'omt_topic'});

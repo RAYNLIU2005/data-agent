@@ -32,7 +32,11 @@ export function key(v) {
   return owner + ':' + createHash('sha256').update(v.scope === 'dm' ? JSON.stringify([v.scope, v.chat, v.thread]) : v.sessionKey).digest('hex');
 }
 export function ownsChatBinding(record, destination, request) {
-  return record.owner === owner && record.bindings.some(binding => binding.home && (
+  if (record.owner !== owner) return false;
+  // DSH RC2 reloads persisted sessions with a default chat and no bindings array.
+  // Its default must match the admitted destination, never just the parent group.
+  if (record.bindings === undefined) return typeof destination.key === 'string' && record.chat === destination.key;
+  return Array.isArray(record.bindings) && record.bindings.some(binding => binding?.home && (
     binding.chat === destination.key || request.scope === 'group' && binding.chat === destination.parent
       && (binding.thread === request.topic || binding.thread === request.thread)
   ));
