@@ -127,6 +127,8 @@ CI/CD 影响与原因 = 原流程 → 新流程，涉及的作业、命令和目
 
 ### A7. 部署到 DSH Desktop
 
+涉及定时提醒、自动报告或 DSH 升级时，先读[定时任务与升级验收](docs/SCHEDULED-TASKS.md)。入口为 adapters/dsh/scheduling.js，持久化与调度在 packages/scheduling/，供数工具在 scripts/scheduled-report.mjs。交接需区分任务确认、授权供数、实际投递和用户主动执行。
+
 从源码交付到测试机器人，按下列顺序操作。示例仅选择 `query-agent-test` 及必要共享包。推送到 GitHub 的 `dev` 分支不会自动更新工作站。只改文档无需重装。
 
 **1. 确认部署对象与版本**

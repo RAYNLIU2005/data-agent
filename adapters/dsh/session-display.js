@@ -36,10 +36,10 @@ export function mountSessionDisplay(ctx, cwd, mark) {
     return Boolean(titles && !titles.get(session));
   };
 
-  async function name(session, event, request, summary, signal) {
+  async function name(session, event, request, summary, signal, scheduled=false) {
     try {
       if (!unnamed(session)) return;
-      const result = await feishuSessionTitle(event, request, summary, signal);
+      const result = await feishuSessionTitle(event, request, summary, signal, scheduled);
       const titles = ctx.get?.('sessionTitle');
       if (!titles || titles.get(session)) return;
       titles.rename(session, result.title);

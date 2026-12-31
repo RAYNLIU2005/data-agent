@@ -150,3 +150,37 @@ test('Feishu group titles use the admitted chat and keep a session title after t
   assert.ok(Buffer.byteLength(limited.title)<=80);
   assert.ok(limited.title.includes(' · '));
 });
+
+test('DSH scheduled preview and confirmation never grant a turn, manual execution uses a fresh IM relay',async t=>{
+  const state=mkdtempSync(join(realpathSync(tmpdir()),'scheduled-host-'));
+  const dir=join(root,'dist/warehouse-analyst/plugin');
+  const p=(await import(join(dir,'analyst.js'))).default;
+  const {mountChat}=await import(join(dir,'adapters/dsh/chat.js'));
+  const h=harness(p,state,[]);
+  t.after(()=>{h.close();rmSync(state,{recursive:true,force:true});});
+  const replies=[];
+  h.event.reply=async body=>{replies.push(body);};
+  const chat={key:h.bot.id+'|oc_test',bot:h.bot.id,ref:{id:'oc_test',type:'direct'}};
+  h.event.message.chat=chat;
+  h.ctx.im.chat=()=>chat;
+  h.ctx.im.send=async()=>({status:'confirmed'});
+  mountChat(h.ctx,{state,tenant:'tenant',bot:h.bot.id},()=>{},()=>()=>{});
+  async function incoming(id,text){
+    const wire=h.packet.message.raw.message;
+    wire.message_id=h.packet.message.id=h.event.message.referrer.messageId=id;
+    h.event.message.key=h.bot.id+'|'+id;
+    wire.content=JSON.stringify({text});
+    await h.emit('satori/receive',h.packet);
+    return h.emit('im/message',h.event,()=>assert.fail('unexpected pass-through'));
+  }
+  await incoming('om_first','每天9点帮我统计昨日订单');
+  const id=replies[0].match(/确认 ([a-f0-9]{12})/)[1];
+  await incoming('om_second','确认 '+id);
+  assert.match(replies[1],/运行中/);
+  assert.equal(h.delivered(),undefined);
+  await incoming('om_third','执行 '+id);
+  assert.equal(h.delivered().content[0].text,'统计昨日订单');
+  assert.equal(h.delivered().trigger.referrer.messageId,'om_third');
+  assert.ok(h.record().key.endsWith(':schedule:'+id+':1'));
+  assert.match(h.title().title,/^⏰ 测试同事 · /);
+});

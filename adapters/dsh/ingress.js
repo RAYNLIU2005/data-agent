@@ -1,3 +1,4 @@
+import { mountScheduling } from './scheduling.js';
 import { admissionWindowMs } from '../../packages/authorization/turn-grants.js';
 import analyst from '#analyst';
 import { QueryCoveragePlan, wideQuestion } from '../../packages/query/query-coverage.js';
@@ -49,6 +50,7 @@ export function mountIngress({
     owner,
     output
   } = analyst;
+  const schedule = mountScheduling(ctx, opts, mark, admitWork, life);
   const events = new Map(),
     queues = new Map();
   const resolve = topicResolver(join(opts.state, 'topic-aliases-v1'));
@@ -110,12 +112,6 @@ export function mountIngress({
     }
     let retained = false;
     try {
-      const analysisCsv = wantsAnalysisCsv(r.text);
-      const csvIntent = parseCsvRequest(r.text);
-      const csv = parseCsvCommand(r.text) ?? (!analysisCsv && csvIntent?.args ? csvIntent : null);
-      const startsNew = r.text === '/new';
-      const conversationKey = key(r);
-      if (!startsNew && !csv && ctx.im.sessions.deliveredTo(conversationKey, m.key)) return done;
       events.delete(r.id);
 
       let destination = m.chat;
@@ -143,6 +139,19 @@ export function mountIngress({
         ...options,
         quote: m.key
       });
+      if (life.signal.aborted || Date.now() >= r.expires) return done;
+      const scheduled = schedule(r,destination);
+      if (scheduled && !scheduled.question) {
+        if (scheduled.text) await reply(scheduled.text,{operationId:owner+':schedule:'+r.id});
+        return done;
+      }
+      if (scheduled) r.text=scheduled.question;
+      const analysisCsv = wantsAnalysisCsv(r.text);
+      const csvIntent = parseCsvRequest(r.text);
+      const csv = parseCsvCommand(r.text) ?? (!analysisCsv && csvIntent?.args ? csvIntent : null);
+      const startsNew = r.text === '/new';
+      const conversationKey = scheduled ? key(r)+':schedule:'+scheduled.task+':'+scheduled.version : key(r);
+      if (!startsNew && !csv && ctx.im.sessions.deliveredTo(conversationKey, m.key)) return done;
       const csvEvent = destination.key === m.chat.key ? e : {...e, reply, destination};
       if (csv) {
         audit(r.requestId, {
@@ -225,7 +234,7 @@ export function mountIngress({
             team: false,
             source: 'scoped'
           } : await classify(ctx, rec.sessionId, r.text, life.signal, supported, display.unnamed(liveAgent.session));
-          await display.name(liveAgent.session, e, r, decision.summary, life.signal);
+          await display.name(liveAgent.session, e, r, decision.summary, life.signal, Boolean(scheduled));
           life.signal.throwIfAborted();
           if (Date.now() >= r.expires) throw Error('FEISHU_EVENT_EXPIRED');
           const chartEvidence = new ChartEvidence();

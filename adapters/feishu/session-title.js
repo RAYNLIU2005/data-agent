@@ -32,7 +32,7 @@ function titleSummary(text) {
   return first ?? '';
 }
 
-export async function feishuSessionTitle(event, request, summary, signal) {
+export async function feishuSessionTitle(event, request, summary, signal, scheduled=false) {
   const {bot, message} = event;
   const group = request.scope === 'group';
   let name = compact(group ? enclosingChat(message.chat.ref)?.name : message.sender.name);
@@ -52,7 +52,7 @@ export async function feishuSessionTitle(event, request, summary, signal) {
     }
   }
   signal.throwIfAborted();
-  const subject = truncate(name || (group ? '飞书群聊' : '飞书私聊'), 38);
+  const subject = truncate((scheduled ? '⏰ ' : '') + (name || (group ? '飞书群聊' : '飞书私聊')), 38);
   const topic = titleSummary(summary) || titleSummary(request.text) || '新会话';
   return {
     title: subject + divider + truncate(topic, titleLimit - Buffer.byteLength(subject + divider)),

@@ -30,6 +30,14 @@ try{
   for(const b of bundles){
     const id=b.p?b.name:'shared-feishu-report';
     assert.equal(rows.filter(r=>r.id===id&&r.name===b.name).length,1,b.name);
+    if (b.p) {
+      const {openStore}=await import(join(current,'node_modules',b.name,'packages/scheduling/store.js'));
+      const store=openStore(join(tmp,b.name));
+      try {
+        const preview=store.handle({scope:'fixture',destination:'fixture',message:'preview',text:'每天9点检查订单'});
+        assert.match(preview.text,/确认/);
+      } finally {store.close();}
+    }
     const actual=await import(join(current,'node_modules',b.name,'index.js'));
     assert.equal(typeof actual.apply,'function',b.name);
     assert.ok(actual.inject.includes('im')&&actual.inject.includes('imConnector'));
