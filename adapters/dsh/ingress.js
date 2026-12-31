@@ -1,3 +1,4 @@
+import { sendTaskCard } from '../feishu/scheduled-publisher.js';
 import { mountScheduling } from './scheduling.js';
 import { admissionWindowMs } from '../../packages/authorization/turn-grants.js';
 import analyst from '#analyst';
@@ -50,7 +51,11 @@ export function mountIngress({
     owner,
     output
   } = analyst;
-  const schedule = mountScheduling(ctx, opts, mark, admitWork, life);
+  const schedule = mountScheduling(ctx, {
+    ...opts, schedulePreset:process.env.DATA_AGENT_CLOCK_PRESET, scheduleCwd:cwd,
+    nativeEnabled:process.env.DATA_AGENT_NATIVE_SCHEDULE===analyst.id,
+    scheduleCards:process.env.DATA_AGENT_SCHEDULE_CARDS===analyst.id
+  }, mark, admitWork, life);
   const events = new Map(),
     queues = new Map();
   const resolve = topicResolver(join(opts.state, 'topic-aliases-v1'));
@@ -142,7 +147,15 @@ export function mountIngress({
       if (life.signal.aborted || Date.now() >= r.expires) return done;
       const scheduled = schedule(r,destination);
       if (scheduled && !scheduled.question) {
-        if (scheduled.text) await reply(scheduled.text,{operationId:owner+':schedule:'+r.id});
+        if (scheduled.text) {
+          const operationId=owner+':schedule:'+r.id;
+          const receipt=process.env.DATA_AGENT_MANAGEMENT_CARDS===analyst.id ?
+            await sendTaskCard(e.bot,destination,scheduled.text,operationId,AbortSignal.any([
+              life.signal,AbortSignal.timeout(Math.max(1,r.expires-Date.now()))
+            ])) : undefined;
+          if (!receipt || receipt.status==='failed') await reply(scheduled.text,{operationId});
+          else audit(r.requestId,{stage:'schedule_card',status:receipt.status});
+        }
         return done;
       }
       if (scheduled) r.text=scheduled.question;

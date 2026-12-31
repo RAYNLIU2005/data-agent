@@ -1,19 +1,40 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { isSchedule, openStore, scopeKey } from '../../packages/scheduling/store.js';
+import { executionContext } from '../../packages/scheduling/context.js';
 import { enclosingChat } from '../feishu/topics.js';
+import { hostCapabilities,nativeSchedule } from './native-schedule.js';
+import { publishScheduled } from '../feishu/scheduled-publisher.js';
 
-// Only this adapter knows about the DSH IM service. Never synthesize a relay.
 export function mountScheduling(ctx, opts, mark, admit, life) {
   let store, busy, closed=false;
   const file=join(opts.state,'scheduling','tasks.sqlite');
   const db=()=>store ??= openStore(opts.state);
   const supported=()=>typeof ctx.im?.send==='function' && typeof ctx.im?.chat==='function';
   const permitted=(chat,sender)=> (!opts.user || opts.user===sender) && (!opts.chat || opts.chat===chat);
+  const native=opts.nativeEnabled===true;
+  const stop=new AbortController();
+  const lifetime=AbortSignal.any([life.signal,stop.signal]);
   function allowed(task) {
-    const [tenant,bot,kind,chat,sender]=JSON.parse(task.scope);
-    return !closed && !life.signal.aborted && tenant===opts.tenant && bot===opts.bot &&
-      permitted(chat,sender) && (!opts.user || kind==='dm');
+    try {
+      const c=executionContext(task,task.next);
+      return !closed && !lifetime.aborted && c.tenant===opts.tenant && c.bot===opts.bot &&
+        permitted(c.chat,c.creator) && (!opts.user || c.principal.kind==='user');
+    } catch {return false;}
+  }
+  async function publish(key,body,operationId,{task,slot,signal,valid}) {
+    const context=executionContext(task,slot);
+    const limit=AbortSignal.timeout(30000);
+    const combined=AbortSignal.any([lifetime,signal,limit]);
+    if (!valid()) return {status:'cancelled'};
+    let done;
+    const timeout=new Promise(resolve=>{
+      done=()=>resolve({status:'uncertain'});
+      combined.addEventListener('abort',done,{once:true});
+    });
+    try {
+      return await Promise.race([publishScheduled(ctx,key,body,operationId,context,combined,opts.scheduleCards,valid),timeout]);
+    } finally {combined.removeEventListener('abort',done);}
   }
   async function pump() {
     if (closed || busy || !supported() || !store && !existsSync(file)) return;
@@ -21,32 +42,19 @@ export function mountScheduling(ctx, opts, mark, admit, life) {
     if (!release) return;
     busy=(async()=>{
       const pending=db();
-      await pending.tick(async (key,body,operationId)=>{
-        const destination=ctx.im.chat(key);
-        if (!destination || destination.bot!==opts.bot || key!==destination.key ||
-            key!==opts.bot+'|'+destination.ref?.id || closed || life.signal.aborted) return {status:'failed'};
-        let timeout;
-        try {
-          return await Promise.race([
-            ctx.im.send(key,body,{operationId}),
-            new Promise(resolve=>{timeout=setTimeout(()=>resolve({status:'uncertain'}),30000);})
-          ]);
-        } finally {clearTimeout(timeout);}
-      }, t=>{
-        if (!allowed(t)) return false;
-        const [,bot,kind,chat]=JSON.parse(t.scope);
-        return t.destination===bot+'|'+chat && kind==='dm' ||
-          kind==='group' && t.destination.startsWith(bot+'|'+chat+'#om_');
-      });
+      const adapter=native && nativeSchedule(ctx,opts.schedulePreset,opts.scheduleCwd);
+      if (adapter) await pending.syncNative(adapter,allowed,AbortSignal.any([lifetime,AbortSignal.timeout(20000)]));
+      await pending.tick(publish,t=>allowed(t) && (t.provider!=='native' || Boolean(adapter)));
     })().catch(()=>mark('schedule',{status:'poll-failed'})).finally(()=>{busy=undefined; release();});
     await busy;
   }
-  mark('schedule',{status:supported()?'transport-detected':'transport-unavailable'});
+  mark('schedule',{status:supported()?'transport-detected':'transport-unavailable',capabilities:hostCapabilities(ctx),native});
   const timer=setInterval(pump,30000);
   timer.unref?.();
   ctx.effect(()=>async()=>{
     closed=true;
     clearInterval(timer);
+    stop.abort();
     await busy;
     store?.close();
   });
@@ -57,8 +65,15 @@ export function mountScheduling(ctx, opts, mark, admit, life) {
         destination.bot!==opts.bot || enclosingChat(destination.ref)?.id!==r.chat ||
         destination.key!==opts.bot+'|'+destination.ref.id) return {text:'当前身份或会话无法管理定时任务。'};
     try {
-      return db().handle({scope:scopeKey(opts,r),destination:destination.key,message:r.id,text:r.text});
-    } catch {
+      const scope=scopeKey(opts,r,destination);
+      if (native && !nativeSchedule(ctx,opts.schedulePreset,opts.scheduleCwd) &&
+          /^(?:确认(?!删除)|恢复|修改|[/]定时|以后|请|每)/u.test(r.text))
+        return {text:'原生调度服务或隔离时钟预设不可用，未启用本地替代调度。'};
+      const result=db().handle({scope,destination:destination.key,message:r.id,text:r.text,provider:native?'native':'local'});
+      if (native && /^(确认|恢复|暂停)/u.test(r.text)) queueMicrotask(pump);
+      return result;
+    } catch (error) {
+      if (error.message==='UNVERIFIED_TASK_TOPIC') return {text:'请回到原群话题并 @ 机器人。'};
       mark('schedule',{status:'store-unavailable'});
       return {text:'任务存储不可用，请稍后查看任务状态。'};
     }

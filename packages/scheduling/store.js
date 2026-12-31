@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { mkdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { local, nextSlot, latestSlot, parseSpec } from './calendar.js';
@@ -18,10 +18,11 @@ const start = /^(?:以后|请)?(?:每天|每日|每周[一二三四五六日天]
 export function isSchedule(text) {
   return actions.test(text) || start.test(text) || /^(?:[/]定时(?:\s|$)|(?:查看)?我的定时任务$|定时任务帮助$)/u.test(text);
 }
-const describe = t => [t.id,t.status,t.spec.cycle,t.spec.clock,t.spec.auto?'自动报告（需上游授权供数）':'提醒后本人执行',t.spec.question].join(' · ');
+const describe = t => [t.id,t.status,t.provider==='native'?'DSH 原生 · '+(t.sync ?? '待同步'):'本地',t.spec.cycle,t.spec.clock,t.spec.auto?'自动报告（需上游授权供数）':'提醒后本人执行',t.spec.question].join(' · ');
 const reply = text => ({text});
 const id = () => randomBytes(6).toString('hex');
-export const scopeKey = (opts,r) => JSON.stringify([opts.tenant,opts.bot,r.scope,r.chat,r.sender]);
+export {taskScope as scopeKey} from './context.js';
+const fingerprint=value=>createHash('sha256').update(value).digest('hex').slice(0,32);
 export function openStore(state) {
   const dir = join(state,'scheduling');
   mkdirSync(dir,{recursive:true,mode:0o700});
@@ -34,6 +35,12 @@ export function openStore(state) {
     CREATE TABLE IF NOT EXISTS runs(task TEXT, slot INTEGER, revision INTEGER, status TEXT, PRIMARY KEY(task,slot));
     CREATE TABLE IF NOT EXISTS seen(message TEXT PRIMARY KEY, expires INTEGER);
   `);
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS native_links(task TEXT PRIMARY KEY, link TEXT, pending INTEGER DEFAULT 0);
+    CREATE TABLE IF NOT EXISTS delivery_log(task TEXT, slot INTEGER, operation TEXT, state TEXT,
+      acknowledgement TEXT, PRIMARY KEY(task,slot));
+  `);
+  const active=new Map();
   const sql = query => db.prepare(query);
   function atomic(fn) {
     db.exec('BEGIN IMMEDIATE');
@@ -45,22 +52,32 @@ export function openStore(state) {
   }
   const get = (key,scope) => JSON.parse(sql('SELECT body FROM tasks WHERE id=? AND scope=?').get(key,scope)?.body ?? 'null');
   const list = scope => sql('SELECT body FROM tasks WHERE scope=?').all(scope).map(r=>JSON.parse(r.body));
-  function handle({scope,destination,message,text}, now=Date.now()) {
-    return atomic(()=>{
+  // Legacy group rows were keyed to the parent only. Never infer authorization
+  // for any topic. Quarantine in place, preserving the operator's audit trail.
+  atomic(()=>{
+    for (const row of sql("SELECT body FROM tasks WHERE json_extract(body,'$.status')!='待重新确认'").all()) {
+      const t=JSON.parse(row.body);
+      if (!t.scope.startsWith('[')) continue;
+      const parts=JSON.parse(t.scope);
+      if (parts[2]==='group' && !parts[5]) {t.status='待重新确认'; save(t);}
+    }
+  });
+  function handle({scope,destination,message,text,provider='local'}, now=Date.now()) {
+    const response=atomic(()=>{
       sql('DELETE FROM seen WHERE expires<=?').run(now);
       sql("DELETE FROM tasks WHERE json_extract(body,'$.status')='草稿' AND json_extract(body,'$.expires')<=?").run(now);
       if (!sql('INSERT OR IGNORE INTO seen VALUES(?,?)').run(JSON.stringify([scope,message]),now+300000).changes) return {};
       if (/^(?:查看)?我的定时任务$/.test(text)) {
-        return reply(list(scope).map(t=>describe(t).slice(0,90)).join('\n') || '当前聊天没有你的定时任务。');
+        return reply(list(scope).filter(t=>!t.removed && t.destination===destination).map(t=>describe(t).slice(0,90)).join('\n') || '当前聊天没有你的定时任务。');
       }
       const [,op,key,rest] = actions.exec(text) ?? [];
       let t = key && get(key,scope);
-      if (key && !t) return reply('当前聊天没有你的这个任务。');
+      if (key && (!t || t.removed || t.destination!==destination)) return reply('当前聊天没有你的这个任务。');
       if (!op || op==='修改') {
         const spec = parseSpec(op ? rest ?? '' : text.replace(/^(?:[/]定时\s*|以后|请)/u,''));
         if (!spec || t?.status==='草稿' || !spec.auto && /(?:告警|预警|超过.*通知)/.test(spec.question)) return reply(help);
-        if (list(scope).length>=20) return reply('本聊天已达个人任务上限，请删除不用的任务。');
-        const draft = {id:id(),scope,destination:t?.destination ?? destination,spec,status:'草稿',version:1,
+        if (list(scope).filter(v=>!v.removed).length>=20) return reply('本聊天已达个人任务上限，请删除不用的任务。');
+        const draft = {id:id(),scope,provider:t ? t.provider ?? 'local' : provider,destination:t?.destination ?? destination,spec,status:'草稿',version:1,
           replace:t?.id,base:t?.version,expires:now+600000};
         save(draft);
         return reply(describe(draft)+'\n仅发送到'+(t?'原聊天位置':'本聊天位置')+'，下次 '+local(nextSlot(spec,now))+' 北京时间。'+
@@ -81,11 +98,11 @@ export function openStore(state) {
       }
       if (op==='确认' && t.status==='草稿') {
         const old = t.replace && get(t.replace,scope);
-        if (t.replace && old?.version!==t.base) return reply('原任务已变化，请重新修改。');
-        const same = list(scope).find(x=>x.status!=='草稿' && x.id!==t.replace && JSON.stringify(x.spec)===JSON.stringify(t.spec));
+        if (t.replace && (old?.version!==t.base || old.removed || old.destination!==destination)) return reply('原任务已变化，请重新修改。');
+        const same = list(scope).find(x=>!x.removed && x.status!=='草稿' && x.id!==t.replace && JSON.stringify(x.spec)===JSON.stringify(t.spec));
         if (same) return reply('已有相同任务 '+same.id);
         sql('DELETE FROM tasks WHERE id=?').run(key);
-        t = {id:old?.id ?? key,scope,destination:t.destination,spec:t.spec,version:(old?.version ?? 0)+1,
+        t = {id:old?.id ?? key,scope,provider:t.provider,destination:t.destination,spec:t.spec,version:(old?.version ?? 0)+1,
           status:old?.status ?? '运行中',next:nextSlot(t.spec,now)};
       } else if (t.status==='草稿') return reply('请确认或取消草稿。');
       else if (op==='删除') {
@@ -94,7 +111,11 @@ export function openStore(state) {
         return reply('5 分钟内回复 确认删除 '+key+'，将清除任务与历史。');
       } else if (op==='确认删除' && t.deleteBefore>now) {
         sql('DELETE FROM tasks WHERE id=? OR json_extract(body,\'$.replace\')=?').run(key,key);
+        if (t.provider==='native') {
+          t.removed=true; t.status='已删除'; t.version++; save(t);
+        }
         sql('DELETE FROM runs WHERE task=?').run(key);
+        sql('DELETE FROM delivery_log WHERE task=?').run(key);
         return reply('已删除 '+key);
       } else if (op==='暂停' || op==='恢复') {
         const status = op==='暂停'?'已暂停':'运行中';
@@ -103,19 +124,82 @@ export function openStore(state) {
           t.next=nextSlot(t.spec,now);
         }
       } else return reply(help);
+      if (t.provider==='native') t.sync='待同步';
       save(t);
       return reply(describe(t)+(t.status==='运行中'?'\n下次 '+local(t.next)+' 北京时间':''));
     });
+    for (const [key,item] of active) {
+      const current=get(key,item.task.scope);
+      if (!current || current.version!==item.task.version || current.status!=='运行中') item.abort.abort();
+    }
+    return response;
+  }
+
+  // One writer owns a native mutation. A crash leaves an explicit pending row
+  // for operator reconciliation rather than blindly creating a duplicate.
+  async function syncNative(adapter,allowed,signal) {
+    const rows=sql("SELECT body FROM tasks WHERE json_extract(body,'$.provider')='native'").all();
+    for (const row of rows) {
+      const t=JSON.parse(row.body);
+      if (t.status==='草稿' || !allowed(t) || signal.aborted) continue;
+      const claimed=atomic(()=>{
+        const latest=get(t.id,t.scope);
+        if (!latest || latest.version!==t.version || latest.status!==t.status) return;
+        sql('INSERT OR IGNORE INTO native_links(task) VALUES(?)').run(t.id);
+        return sql('UPDATE native_links SET pending=1 WHERE task=? AND pending=0 RETURNING link').get(t.id);
+      });
+      if (!claimed) continue;
+      const old=JSON.parse(claimed.link ?? 'null');
+      let response;
+      try {
+        // A stalled host must not block local tasks or plugin shutdown.
+        let cancel;
+        const timeout=new Promise(resolve=>{
+          cancel=()=>resolve(null);
+          signal.addEventListener('abort',cancel,{once:true});
+        });
+        try { response=await Promise.race([adapter(t,old,signal),timeout]); }
+        finally { signal.removeEventListener('abort',cancel); }
+      } catch { response=null; }
+      atomic(()=>{
+        const current=get(t.id,t.scope);
+        if (!current) return;
+        if (!response) {
+          current.sync='同步失败，需检查';
+          // Creation may have committed remotely. Do not retry it automatically.
+          if (old) sql('UPDATE native_links SET pending=0 WHERE task=?').run(t.id);
+          save(current);
+          return;
+        }
+        if (t.removed) {
+          sql('DELETE FROM native_links WHERE task=?').run(t.id);
+          sql('DELETE FROM tasks WHERE id=?').run(t.id);
+          return;
+        }
+        sql('UPDATE native_links SET link=?,pending=0 WHERE task=?').run(JSON.stringify(response.link ?? null),t.id);
+        if (current.version!==t.version || current.removed) return;
+        current.sync='已同步';
+        const receipt=response.receipt;
+        if (receipt && Date.parse(receipt.scheduledAt)>=current.next) {
+          current.inbox={slot:Date.parse(receipt.scheduledAt),revision:t.version,
+            receipt:fingerprint(JSON.stringify([receipt.targetSessionId,receipt.messageId]))};
+        }
+        save(current);
+      });
+    }
   }
 
   function claim(now, allowed) {
     return atomic(()=>{
+      sql("UPDATE delivery_log SET state='UNCERTAIN' WHERE state='DISPATCHING' AND slot<?").run(now-7200000);
+      sql('DELETE FROM delivery_log WHERE slot<?').run(now-90*86400000);
       sql("UPDATE runs SET status='UNCERTAIN' WHERE status='DISPATCHING' AND slot<?").run(now-7200000);
       const due = sql("SELECT body FROM tasks WHERE json_extract(body,'$.status')='运行中' AND json_extract(body,'$.next')<=? ORDER BY json_extract(body,'$.next')").all(now);
       for (const row of due) {
         const t=JSON.parse(row.body);
         if (!allowed(t)) continue;
         const slot=latestSlot(t.spec,now);
+        if (t.provider==='native' && (t.sync!=='已同步' || t.inbox?.revision!==t.version || t.inbox.slot!==slot)) continue;
         const late=now-slot;
         let payload;
         if (late>=3600000) payload={status:'MISSED'};
@@ -127,7 +211,11 @@ export function openStore(state) {
         save(t);
         const result=sql('INSERT OR IGNORE INTO runs VALUES(?,?,?,?)').run(t.id,slot,t.version,payload.status==='WAITING'?'NO_DATA':payload.status ?? 'DISPATCHING');
         sql('DELETE FROM runs WHERE task=? AND slot<?').run(t.id,now-90*86400000);
-        if (result.changes && payload.text) return {t,slot,text:payload.text};
+        if (result.changes && payload.text) {
+          const operation='data-agent:'+t.id+':'+slot;
+          sql('INSERT INTO delivery_log VALUES(?,?,?,?,NULL)').run(t.id,slot,operation,'DISPATCHING');
+          return {t,slot,text:payload.text,operation};
+        }
       }
     });
   }
@@ -137,16 +225,33 @@ export function openStore(state) {
       if (!job) return;
       const {t,slot,text}=job;
       let status='UNCERTAIN';
+      let ack=null;
       try {
-        const receipt=await send(t.destination,text,'data-agent:'+t.id+':'+slot);
+        const {operation}=job;
+        const abort=new AbortController();
+        active.set(t.id,{task:t,abort});
+        const valid=()=>{
+          const current=get(t.id,t.scope);
+          return current?.version===t.version && current.status==='运行中' && allowed(current) &&
+            !abort.signal.aborted && (!t.spec.auto || report(state,{...t,rule:t.spec.rule},slot,clock()).text===text);
+        };
+        if (!valid()) {status='CANCELLED'; throw Error(status);}
+        const receipt=await send(t.destination,text,operation,{task:t,slot,signal:abort.signal,valid});
+        if (receipt?.status==='partial') status='PARTIAL';
+        if (receipt?.status==='cancelled') status='CANCELLED';
+        if (receipt?.message_ids?.length) ack=fingerprint(JSON.stringify(receipt.message_ids));
         if (receipt?.status==='confirmed') status='CONFIRMED';
         if (receipt?.status==='failed') status='FAILED';
       } catch { /* No blind retries after an ambiguous transport failure. */ }
+      active.delete(t.id);
+      atomic(()=>{
+        sql('UPDATE delivery_log SET state=?,acknowledgement=? WHERE task=? AND slot=?').run(status,ack,t.id,slot);
+        sql("UPDATE runs SET status=? WHERE task=? AND slot=? AND status='DISPATCHING'").run(status,t.id,slot);
+      });
       if (t.spec.auto) {
         try { rmSync(join(state,'approved-reports',binding(t,slot)+'.json'),{force:true}); } catch { /* Operator cleanup also covers offline files. */ }
       }
-      sql("UPDATE runs SET status=? WHERE task=? AND slot=? AND status='DISPATCHING'").run(status,t.id,slot);
     }
   }
-  return {handle,tick,close:()=>db.close()};
+  return {handle,tick,syncNative,close:()=>db.close()};
 }

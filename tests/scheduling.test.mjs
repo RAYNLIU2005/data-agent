@@ -162,7 +162,7 @@ test('DSH timer delivers once into original thread, rejects a different tenant a
   t.mock.timers.enable({apis:['Date','setInterval'],now:due-30000});
   const disposers=[], sent=[];
   const bot='lark:demo';
-  const destination={bot,key:bot+'|oc_room#om_root',ref:{type:'thread',id:'oc_room#om_root',parent:{type:'group',id:'oc_room'}}};
+  const destination={bot,key:bot+'|oc_room#om_root',ref:{type:'thread',id:'oc_room#om_root',rootMessageId:'om_root',parent:{type:'group',id:'oc_room'}}};
   const ctx={effect:fn=>disposers.push(fn()),im:{chat:key=>key===destination.key?destination:null,
     send:async (...args)=>{sent.push(args);return fake();}}};
   const mount=tenant=>mountScheduling(ctx,{tenant,bot,state},()=>{},()=>()=>{},new AbortController());
