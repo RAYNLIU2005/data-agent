@@ -1,3 +1,4 @@
+import { statisticsTool } from '../../packages/statistics/tool.js';
 import { def } from '../mcp/ontology.js';
 import { installFence } from './tool-fence.js';
 import { querySkillTool } from './query-skills.js';
@@ -103,7 +104,7 @@ export function mountTools({
       request_id: record.request_id
     });
   });
-  const install = installFence(ctx, owned, mark, [querySkillTool, csvAgent.tool, analysisCsvTool, ...presentationTools]);
+  const install = installFence(ctx, owned, mark, [querySkillTool, csvAgent.tool, analysisCsvTool, statisticsTool(verifiedToolContext,audit), ...presentationTools]);
   ctx.on('session/event', (s, event) => {
     if (!owned(s.id)) return;
     grants.event(s.id, event);

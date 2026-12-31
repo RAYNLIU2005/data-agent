@@ -4,6 +4,13 @@
 
 ## 未发布
 
+### 2027-01-01 · 功能 · 自主分析与本轮统计工具
+
+- 五套分析师按证据需要选源、下钻和组合报告。query_sql 成功后提供剩余时间建议，保留原授权时限、去重、重试和 Gateway 约束。
+- 新增独立工具 analyze_grouped 和两项按需 Skill。仅允许完整 grouped 结果进行固定统计，样本限定、跨轮、截断和错误输入拒绝。新工具不访问数据库，不新增写权限。配置、边界和回归题见[自主分析验证](docs/AUTONOMOUS-ANALYSIS.md)。
+- tests/baseline.json 仅更新五套 qadataskills、aggregation-query、diagnostic-decision、response-presentation 的 SKILL.md 摘要及新增 statistical-analysis、computational-analysis。公开导出、原始安装基线与数据权限不变。
+- CI/CD 触发、作业和部署流程不变。现有 npm test 增加 Python 3.10+ 标准库计算及宿主围栏回归，制品摘要变化。离线验证不代表实际飞书送达、模型分析质量或线上 SQL 成功率。回退时撤销本提交并重建，无数据库迁移。
+
 ### 2027-01-01 · 功能 · 飞书定时提醒与授权报告
 
 - 五套分析师支持预览确认、修改、暂停恢复、历史与删除。普通提醒由创建人新消息触发原问数链路。自动报告及阈值预警需要外部按次授权的聚合数据。见[操作与升级说明](docs/SCHEDULED-TASKS.md)。

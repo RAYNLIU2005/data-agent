@@ -1,4 +1,6 @@
 {
+  "statistical-analysis": [],
+  "computational-analysis": [],
   "csv-export": [],
   "ace-data-analysis": [
     "references/ace-memory.md"

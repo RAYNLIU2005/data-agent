@@ -1,3 +1,5 @@
+import { rememberGrouped } from '../../packages/statistics/tool.js';
+import { budgetHint } from '../../packages/query/analysis-guidance.js';
 import { loadRegistry, digest } from '../../packages/knowledge/mapping/contracts.js';
 import { collectCurrentMetadata, validateResolveArgs } from '../../packages/knowledge/mapping/resolver.js';
 import { disclosableQueryArgs } from '../../packages/evidence/sql-evidence.js';
@@ -115,6 +117,7 @@ export function createQueryHandlers({
         sourceContinuity.observe(id, facts, name, args, result);
         facts.coverage?.observe(name, args, result);
         if (name === 'query_sql') {
+          rememberGrouped(facts, result);
           rememberAnalysisResult(facts.analysisResults, args, result);
           try {
             facts.chartEvidence.observe(args, result);
@@ -170,6 +173,9 @@ export function createQueryHandlers({
           retryable: false,
           note: '沿用本轮相同参数的失败回执。没有新的查询结果，请根据实际状态补充证据或结束这一步。'
         };
+      }
+      if (name==='query_sql' && !scope && result?.ok && Number.isFinite(context.deadline)) {
+        return {...result,analysis_budget:budgetHint(context.deadline)};
       }
       return result;
     });

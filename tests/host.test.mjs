@@ -99,8 +99,14 @@ for(const p of profiles())for(const legacy of (baseline?[true,false]:[false]))te
   const send=event=>h.emit('session/event',h.agent.session,event);
   await send({type:'turn/start',data:{turn:1}});
   await send({type:'user/message',data:{source:{kind:'im',form:'relay'},id:deliveryId(h.agent.session.id,h.event.message.key)}});
-  assert.deepEqual([...h.definitions.keys()].sort(),expectedTools);
-  assert.deepEqual(h.ctx.tools.getAll(h.agent).map(d=>d.name).sort(),expectedTools);
+  const allowedTools=legacy ? expectedTools : [...expectedTools,'analyze_grouped'].sort();
+  assert.deepEqual([...h.definitions.keys()].sort(),allowedTools);
+  if (!legacy) {
+    const calc=h.definitions.get('analyze_grouped');
+    await assert.rejects(calc.execute({},{...exec,parent:{}}),/NO_VERIFIED/);
+    assert.equal(JSON.parse(await calc.execute({operation:'summary'},exec)).code,'BUSINESS_SCOPE_MISMATCH');
+  }
+  assert.deepEqual(h.ctx.tools.getAll(h.agent).map(d=>d.name).sort(),allowedTools);
   assert.deepEqual(h.ctx.tools.getAll({...h.agent}),[]);
   if(!legacy)assert.ok(h.delivered().content.some(c=>c.text?.includes('无法完成渠道汇总')));
   const response=JSON.parse(await skill.execute({name:'source'},exec));
@@ -115,6 +121,7 @@ for(const p of profiles())for(const legacy of (baseline?[true,false]:[false]))te
   await send({type:'turn/end',data:{turn:1}});
   if(!legacy)assert.equal(h.record().chat,h.event.message.chat.key,'DSH output resolves the session default chat');
   await assert.rejects(skill.execute({},exec),/NO_LIVE/);
+  if (!legacy) await assert.rejects(h.definitions.get('analyze_grouped').execute({},exec),/NO_LIVE/);
 });
 
 test('Feishu group titles use the admitted chat and keep a session title after the first rename', async()=>{

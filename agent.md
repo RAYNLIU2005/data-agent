@@ -562,11 +562,11 @@ flowchart TB
 
 | 配置目录或独立包 | 安装名称 | 分发的 SKILL.md | 业务差异 |
 |---|---|---:|---|
-| `profiles/market-analyst/` | `dsh-market-analyst` | 18 | 市场预载，包含市场和 ACE 两套扩展 |
-| `profiles/ace-analyst/` | `dsh-market-analyst-1c0c` | 17 | 复用市场历史标识，独立身份和 ACE 领域方法 |
-| `profiles/manufacturing-analyst/` | `dsh-manufacturing-analyst` | 16 | 制造场景的独立机器人和工作区 |
-| `profiles/warehouse-analyst/` | `dsh-warehouse-production` | 16 | 保留仓库预设、指标卡与环图请求识别 |
-| `profiles/query-agent-test/` | `dsh-desktop-gateway-probe` | 16 | 专用探针，状态目录名为 dsh-desktop-gateway，排除生产专属模块 |
+| `profiles/market-analyst/` | `dsh-market-analyst` | 20 | 市场预载，包含市场和 ACE 两套扩展 |
+| `profiles/ace-analyst/` | `dsh-market-analyst-1c0c` | 19 | 复用市场历史标识，独立身份和 ACE 领域方法 |
+| `profiles/manufacturing-analyst/` | `dsh-manufacturing-analyst` | 18 | 制造场景的独立机器人和工作区 |
+| `profiles/warehouse-analyst/` | `dsh-warehouse-production` | 18 | 保留仓库预设、指标卡与环图请求识别 |
+| `profiles/query-agent-test/` | `dsh-desktop-gateway-probe` | 18 | 专用探针，状态目录名为 dsh-desktop-gateway，排除生产专属模块 |
 | `plugins/shared-feishu-card/` | `dsh-shared-feishu-card` | — | 1.0.3，宿主共享输出，有独立版本周期 |
 
 例如修正查询超时，只改一份公共代码，再重建五份插件。只修改 ACE 技能时，市场与 ACE 都需复测，因为它们共同引用这份内容。**源码复用关系决定回归测试范围，安装选择决定本次实际影响哪些机器人。**
@@ -624,6 +624,7 @@ flowchart TB
 | `packages/evidence/` | SQL、量度、图表证据及十进制计算 | 防止错误币种、截断结果和未经验证的数值进入图表 |
 | `packages/contracts/` | contracts.js 定义契约，export-schemas.js 生成四份 JSON Schema | 约定各环节可以交付哪些字段，保持模型输出、程序和报告之间的兼容性 |
 | `packages/analysis-model/` | 分析结果、报告模型、可编辑文档导出、洞察存储与知识服务 | 分开维护本轮结论、展示结构和跨轮可复核的长期洞察 |
+| `packages/statistics/` | tool.js 绑定本轮回执，worker.py 执行固定统计方法 | 参见[自主分析验证](docs/AUTONOMOUS-ANALYSIS.md)，禁止把派生数伪装成原始回执 |
 | `packages/presentation/` | bot.mjs 收集观察，presentation-bridge.js 连接模型，compose、render、fallback 组织输出 | 决定数据如何被读者理解。图表失败时可保留可核验正文，不为展示反复查询 |
 
 **实际依赖方向**　构建时 scripts 读取多个目录。运行时 adapters/dsh 创建上下文，调用 MCP、飞书适配器和 packages。MCP 工具通过 runtime-binding 回到已绑定的工具执行函数，查询执行器再调用连接器。飞书协议相关功能在 adapters/feishu 与 packages/presentation 都有实现，属于当前工程的实际边界，不能把目录图理解为严格的单向函数调用栈。
@@ -634,6 +635,8 @@ flowchart TB
 
 | 目录 | references | 业务问题及下一步联系 |
 |---|---|---|
+| `skills/statistical-analysis/` | 无 | 用已核验分组观察做统计、异常筛查、滞后分析与趋势回测 |
+| `skills/computational-analysis/` | 无 | 多结果按键对齐，核对分组变化和独立总差 |
 | `skills/qadataskills/` | 有 | 把模糊提问拆成对象、事实和待验证条件，为选源、指标和分析提供线索 |
 | `skills/source/` | 有 | 确定有哪些候选资产，结合授权目录与覆盖计划识别漏源 |
 | `skills/ontology-context/` | 有 | 用业务本体定位对象和关系，交给映射及元数据核验 |
@@ -915,6 +918,8 @@ flowchart LR
 | `skills/ontology-context/references/` | 3 | `evidence-adapter.md`、`mapping-resolver.md`、`mcp-contract.md` |
 | `skills/process-analysis/` | 1 | `SKILL.md` |
 | `skills/process-analysis/references/` | 2 | `cohort-funnel.md`、`temporal-state.md` |
+| `skills/statistical-analysis/` | 1 | `SKILL.md` |
+| `skills/computational-analysis/` | 1 | `SKILL.md` |
 | `skills/qadataskills/` | 1 | `SKILL.md` |
 | `skills/qadataskills/references/` | 6 | `analytical-methods.md`、`cases.md`、`framework-generation.md` 等 |
 | `skills/relational-query/` | 1 | `SKILL.md` |
