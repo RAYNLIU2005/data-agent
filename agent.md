@@ -17,7 +17,7 @@
 | 改分析师、增加技能 | 第 1、3、7.2 节 → profiles → skills/allowlist.json → scripts/build.mjs | 分发范围、可选目录、预载与身份 |
 | 消息串会话、授权失效 | 第 4、5 节 → adapters/dsh → packages/authorization | 主体、会话、轮次、截止点及资源释放 |
 | 卡片或附件错误 | 第 2.3、5 节 → output.js → 对应飞书输出路径 | 证据、目标、重复投递和真实回执 |
-| 装不上、升级或回滚 | 第 6 节 → deployment/desktop → tests/suite.test.mjs | 旧版识别、事务、启用顺序和现场保护 |
+| 装不上、升级或回滚 | [A7 部署步骤](#a7-部署到-dsh-desktop) → 第 6 节 → deployment/desktop → tests/suite.test.mjs | 旧版识别、事务、启用顺序和现场保护 |
 
 ### 最小交接信息
 
@@ -124,6 +124,80 @@ CI/CD 影响与原因 = 原流程 → 新流程，涉及的作业、命令和目
 效率证据 = 前后耗时、资源、样本与日志，未测项及复测方法
 质量与回退 = 保留的检查、失败如何阻断、恢复步骤及验证结果
 ```
+
+### A7. 部署到 DSH Desktop
+
+从源码交付到测试机器人，按下列顺序操作。示例仅选择 `query-agent-test` 及必要共享包。推送到 GitHub 的 `dev` 分支不会自动更新工作站。只改文档无需重装。
+
+**1. 确认部署对象与版本**
+
+在目标 Mac 上核对授权范围、当前运行入口、目标用户、提交和上一次可用版本。若 `cordis.patch.yml` 指向 `~/.data-agent/source-runtime/` 等源码目录，先确认挂载和切换方案。下列命令管理安装包，不能证明源码挂载已更新。不要直接覆盖 Patch 或将旧版 `deploy:*` 与 `desktop:*` 混用。
+
+适用环境为 macOS ARM64、DSH Desktop 0.4.0-rc.2 和 Node.js 24。首次使用先打开 Desktop 初始化 Profile，再完整退出。已有环境先备份 Profile、受管清单和私有配置，暂停入口并等待在途请求结束。以下命令默认使用当前用户的 HOME；隔离演练时，所有桌面管理命令统一追加 `--home /绝对路径`，启动 Desktop 时使用同一隔离 HOME。
+
+在已检出目标提交的干净源码根目录运行。先检查工作区，确认提交与交付记录一致后再构建。离线安装依赖需要可用缓存。使用已验证的插件发行包时，从包根目录的 `npm run doctor` 开始，不重新构建。
+
+```sh
+git status --short
+git rev-parse HEAD
+npm ci --offline --ignore-scripts --no-audit --no-fund
+npm run verify
+npm run doctor -- --analyst query-agent-test
+npm run desktop:status -- --analyst query-agent-test
+```
+
+检查 `profileInitialized`、宿主兼容性和目标分析师的 `installed`、`managed`、`registered`。有 `pending` 先处理未完成事务。遇到未知同名包、文件漂移或指向错误的 Profile 时保留现场，先比对来源。任一步失败即停止后续写入。
+
+**2. 首次安装与已有安装升级，二选一**
+
+每组第一行只预览。核对目标、共享依赖和变动清单，获得目标环境部署授权并确认 Desktop 完全退出后才执行第二行。`--desktop-stopped` 是停机确认，不会替你关闭应用。
+
+首次安装默认不启用业务机器人。
+
+```sh
+npm run desktop:install -- --analyst query-agent-test
+npm run desktop:install -- --analyst query-agent-test --apply --desktop-stopped
+```
+
+已有受管安装使用升级路径。核对升级前后的加载名单，保留有效配置，已启用且配置有效时直接进入第 4 步。
+
+```sh
+npm run desktop:upgrade -- --analyst query-agent-test
+npm run desktop:upgrade -- --analyst query-agent-test --apply --desktop-stopped
+```
+
+**3. 配置与启用**
+
+首次安装会在缺少绑定时生成模板。按[桌面安装说明](docs/DESKTOP-INSTALLATION.md)准备受控目录中的 binding.json，设置正确的 tenantKey。将飞书、Gateway、OpenMetadata 凭据分别放入 `~/.dsh/data-agent/environments/query-agent-test/secrets/` 下的 `feishu`、`execution`、`openmetadata`，权限设为 600。测试机使用本地 Gateway 时另用 `execution-local`。严禁把凭据写入仓库、命令参数或交接记录。
+
+以下示例从私有文件导入绑定。已有正确绑定可跳过导入。若需修改已启用实例的绑定，应先用 `npm run desktop:disable -- --analyst query-agent-test` 预览，确认后追加 `--apply --desktop-stopped` 执行，再配置并重新启用。启用前确认同一机器人身份没有在另一台机器运行。
+
+```sh
+npm run desktop:configure -- --analyst query-agent-test --from "$HOME/private/binding.json"
+npm run desktop:configure -- --analyst query-agent-test --from "$HOME/private/binding.json" --apply --desktop-stopped
+npm run desktop:enable -- --analyst query-agent-test
+npm run desktop:enable -- --analyst query-agent-test --apply --desktop-stopped
+```
+
+**4. 验证部署是否生效**
+
+```sh
+npm run desktop:verify -- --analyst query-agent-test
+npm run desktop:status -- --analyst query-agent-test
+```
+
+- **静态验证**　检查目标分析师本身已安装、受管、配置正确并在加载名单中，依赖解析成功，无完整性错误或未完成事务。记录提交 SHA、制品摘要、版本、目标和事务标识。同版本重建时不能只看版本号。
+- **启动验证**　重新打开 Desktop，查看启动日志、实际加载路径和连接器身份。`loaded: not-checked` 代表 CLI 尚未确认加载。核实运行入口确实指向本次交付版本。
+- **业务验收**　在已授权测试会话用新消息复核一项有独立基准的只读统计，沿同一 trace_id 核对查询回执、数值、单位、两位小数和飞书送达。另测只覆盖单平台时是否明确限制。没有联调条件时在交接中标注未验证，不宣称上线成功。
+
+**5. 故障恢复与回退**
+
+先暂停入口、保存脱敏诊断信息并退出 Desktop。按[升级与回退说明](docs/UPGRADE-AND-ROLLBACK.md)选择一条路径。两个命令均作用于当前 HOME 的套件事务，不能用分析师参数限定回退范围。先预览，再核对事务和备份。
+
+- **中断且存在 pending**　先运行 `npm run desktop:recover`，核实后执行 `npm run desktop:recover -- --apply --desktop-stopped`。
+- **最近一次成功事务需要撤销**　先运行 `npm run desktop:rollback`，核实后执行 `npm run desktop:rollback -- --apply --desktop-stopped`。若最近一次是启用或配置，撤销它并不会自动撤销更早的升级。
+
+完成后对照变更前的预期状态复查。需要保持启用的实例重新执行第 4 步；已恢复到未安装或禁用状态时，确认无意外加载。遇到活动锁、备份损坏或并发修改时停止写入并保留现场。
 
 ## 6. 本机飞书消息追踪
 

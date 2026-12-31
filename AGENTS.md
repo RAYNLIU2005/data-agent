@@ -1,5 +1,7 @@
-# Data Agent 工程维护入口
+# Data Agent 工程入口
 
-开始维护前完整阅读 [agent.md](agent.md)、[CHANGELOG.md](CHANGELOG.md) 和 [架构文档](docs/ARCHITECTURE.md)。修改权威源码，不修改 `dist/`，不提交 node_modules、密码、Gateway 令牌、会话和生产数据。部署只用可审计工具和获准的隔离环境；真实工作站、飞书或生产切换需单独授权。每次有效变更更新 CHANGELOG 并说明验证边界。
+统一维护规范见 [agent.md](agent.md)。开始维护前完整阅读该手册、[变更记录](CHANGELOG.md)和[架构文档](docs/ARCHITECTURE.md)。按手册的任务表定位权威源码，按 A4 至 A6 验证并记录变更。
 
-接手时先按 [agent.md](agent.md) 的任务表定位权威源码，交接时附验证和回退信息。1.1.0 的安装与回退分别参考 [桌面安装](docs/DESKTOP-INSTALLATION.md) 和 [升级回退](docs/UPGRADE-AND-ROLLBACK.md)。
+部署、升级或故障恢复请从 [A7 部署到 DSH Desktop](agent.md#a7-部署到-dsh-desktop) 开始。真实工作站变更、飞书联调或生产切换需获得相应授权。禁止提交凭据、会话或生产数据，禁止手改 `dist/`。
+
+本文件只负责导航和关键边界。维护流程统一在 [agent.md](agent.md) 更新。
