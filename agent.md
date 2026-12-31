@@ -181,6 +181,79 @@ npm run desktop:enable -- --analyst query-agent-test
 npm run desktop:enable -- --analyst query-agent-test --apply --desktop-stopped
 ```
 
+#### 3.1 启用定时自动分析并排查创建失败
+
+收到「自动分析未启用或当前任务不是原生任务，请检查配置后新建。」时，插件在创建草稿前就已拒绝，本次没有执行 SQL。先看你发的是新建还是修改指令。
+
+- **新建**　按下方步骤检查当前机器人所在的 Desktop 进程。启用插件不会自动启用定时分析。
+- **修改旧任务**　先发 `详情 编号`。标为「本地」的任务在修改时保留原调度方式，即使开关已经打开也不能直接转成自动分析。先暂停旧任务，再在原私聊或原群话题新建并确认。验收通过后再决定是否删除旧任务。
+- **没有看到这句话，看到「原生调度服务或隔离时钟预设不可用」**　优先检查 DSH Schedule 服务和时钟预设是否配置。
+
+**选择机器人和时钟预设**
+
+| Desktop 进程环境变量 | 取值 |
+|---|---|
+| `DATA_AGENT_NATIVE_SCHEDULE` | 开启原生调度的机器人 Profile ID |
+| `DATA_AGENT_SCHEDULE_ANALYSIS` | 与上一项完全相同的 Profile ID |
+| `DATA_AGENT_CLOCK_PRESET` | 已注册、已验证无工具且不注入业务凭据的时钟预设 ID |
+
+前两项按单个 ID 精确比较，不接受 `true`、`1`、应用 ID、中文名或逗号分隔列表。同一进程一次只能给一个机器人同时打开这两个开关。第三项与前两项不同，不能填写有数据工具的分析师主预设。无需开启 `DATA_AGENT_MANAGEMENT_CARDS` 或 `DATA_AGENT_SCHEDULE_CARDS`。
+
+| 飞书机器人 | Profile ID | 随插件声明的无工具方法复核预设，供现场核验 |
+|---|---|---|
+| 问数智能体测试 | `query-agent-test` | `warehouse-test-method-only` |
+| 市场分析师 | `market-analyst` | `market-method-only` |
+| 市场分析师 · ACE | `ace-analyst` | `market-1c0c-method-only` |
+| 制造中心数据分析师 | `manufacturing-analyst` | `manufacturing-analyst-method-only` |
+| 数仓数据分析师 | `warehouse-analyst` | `warehouse-method-only` |
+
+仓库没有专用时钟预设。表中候选来自各 Profile 的 `methodPreset`，模板通过 `peer-policy` 限制工具。使用前在隔离 Desktop 检查实际加载的预设、工具列表为空且没有业务凭据，确认只接收时钟信号。若现场已有通过验证的专用预设，优先使用它。插件仅判断名称非空，无法证明该预设存在或隔离有效。
+
+**macOS 单次启动示例**
+
+先完成上面的安装和启用，等待在途请求结束后用 ⌘Q 完全退出 Desktop。以下命令假设已验证测试机器人的候选预设，使用默认安装路径和当前用户 HOME。换机器人时同时修改 `profile` 和 `clock`。直接从同一终端启动，保留窗口。
+
+```sh
+profile=query-agent-test
+clock=warehouse-test-method-only
+env DATA_AGENT_NATIVE_SCHEDULE="$profile" \
+    DATA_AGENT_SCHEDULE_ANALYSIS="$profile" \
+    DATA_AGENT_CLOCK_PRESET="$clock" \
+    "/Applications/DeepSeek Harness.app/Contents/MacOS/DeepSeek Harness"
+```
+
+这是单次进程配置。修改终端变量不能更新已运行的 Desktop，从 Dock 重新打开也不能依赖这次设置。需要长期运行时，把三项写入实际负责启动 Desktop 的启动器环境，并完整重启。不要写入 `binding.json`、凭据文件或飞书消息。已安装支持该功能的版本时，只改启动配置无需重新构建。
+
+**验证本次启动**
+
+在另一个终端的工程根目录运行，替换第一行的 Profile ID。命令只读取当前用户的状态快照。
+
+```sh
+profile=query-agent-test
+node --input-type=module - "$profile" <<'NODE'
+import { readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+const id = process.argv[2];
+const profile = JSON.parse(readFileSync(join('profiles', id, 'profile.json'), 'utf8'));
+const file = join(homedir(), '.local', 'state', profile.state, 'schedule.json');
+console.log(file, statSync(file).mtime.toISOString());
+console.log(JSON.parse(readFileSync(file, 'utf8')));
+NODE
+```
+
+| 快照或现象 | 排查动作 |
+|---|---|
+| 文件不存在、时间早于本次启动或只有错误状态 | 核对运行账号、HOME、实际加载的插件及启动日志。后续错误会覆盖启动快照 |
+| 顶层 `native` 为 false | 检查原生调度变量与当前 Profile ID，排除旧进程仍在运行 |
+| `capabilities.native` 为 false | 核对 RC2 的 Schedule 服务是否提供 create、view、edit、history |
+| `capabilities.sessionController` 为 false | 核对 Desktop 会话服务是否提供 create、resolveAgent |
+| `capabilities.transport` 为 false | 检查 IM 服务的 chat 和 send |
+| 上述均为 true，`analysisEnabled` 仍为 false | 核对自动分析变量、时钟预设非空、插件是否提供 appSecret 读取函数，以及 ctx.im.bot 是否可用。旧版本缺字段时先核对安装版本 |
+| `analysisEnabled` 为 true 仍被拒绝 | 确认状态文件属于收到消息的机器人，检查是否在修改本地任务。启动快照不代表服务始终在线，创建时还会实时检查 |
+
+在测试机器人绑定的私聊发送 `每天 09:00 自动分析 昨日订单量，按渠道汇总`。看到「自动分析（到点查数并发送）」预览后，10 分钟内回复 `确认 编号`，再用 `详情 编号` 检查「DSH 原生 · 已同步」。在授权测试群中需在原话题 @ 对应机器人。到点后用 `历史 编号` 和实际卡片核对，开关通过不代表飞书、模型和数据权限已经联通。飞书权限、原确认消息的审计影响及停用步骤见[定时任务与升级验收](docs/SCHEDULED-TASKS.md)。
+
 **4. 验证部署是否生效**
 
 ```sh
@@ -189,7 +262,7 @@ npm run desktop:status -- --analyst query-agent-test
 ```
 
 - **静态验证**　检查目标分析师本身已安装、受管、配置正确并在加载名单中，依赖解析成功，无完整性错误或未完成事务。记录提交 SHA、制品摘要、版本、目标和事务标识。同版本重建时不能只看版本号。
-- **启动验证**　重新打开 Desktop，查看启动日志、实际加载路径和连接器身份。`loaded: not-checked` 代表 CLI 尚未确认加载。核实运行入口确实指向本次交付版本。
+- **启动验证**　如已按 3.1 启动，保留该进程。其他情况重新打开 Desktop，查看启动日志、实际加载路径和连接器身份。`loaded: not-checked` 代表 CLI 尚未确认加载。核实运行入口确实指向本次交付版本。
 - **业务验收**　在已授权测试会话用新消息复核一项有独立基准的只读统计，沿同一 trace_id 核对查询回执、数值、单位、两位小数和飞书送达。另测只覆盖单平台时是否明确限制。没有联调条件时在交接中标注未验证，不宣称上线成功。
 
 **5. 故障恢复与回退**
