@@ -1,0 +1,66 @@
+{
+  "csv-export": [],
+  "ace-data-analysis": [
+    "references/ace-memory.md"
+  ],
+  "market-analysis": [
+    "references/market-memory.md"
+  ],
+  "metadata-query": [
+    "references/asset-validation.md"
+  ],
+  "metric-query": [
+    "references/metric-validation.md"
+  ],
+  "detail-query": [
+    "references/detail-validation.md"
+  ],
+  "aggregation-query": [
+    "references/aggregation-checks.md",
+    "references/statistical-validation.md",
+    "references/analysis-datasets.md"
+  ],
+  "response-presentation": [
+    "references/presentation-contract.md",
+    "references/analysis-model.md",
+    "references/delivery-decisions.md"
+  ],
+  "insight-analysis": [
+    "references/lifecycle.md"
+  ],
+  "source": [
+    "references/tools.md"
+  ],
+  "create-viz": [
+    "references/CONNECTORS.md",
+    "references/upstream-skill.md"
+  ],
+  "data-visualization": [
+    "references/upstream-skill.md"
+  ],
+  "qadataskills": [
+    "references/report.md",
+    "references/problem-framing.md",
+    "references/framework-generation.md",
+    "references/analytical-methods.md",
+    "references/iterative-exploration.md",
+    "references/cases.md"
+  ],
+  "relational-query": [
+    "references/execution-validation.md",
+    "references/join-patterns.md"
+  ],
+  "process-analysis": [
+    "references/cohort-funnel.md",
+    "references/temporal-state.md"
+  ],
+  "diagnostic-decision": [
+    "references/causal-decision.md",
+    "references/decomposition.md"
+  ],
+  "ontology-context": [
+    "references/evidence-adapter.md",
+    "references/mcp-contract.md",
+    "references/mapping-resolver.md"
+  ]
+}

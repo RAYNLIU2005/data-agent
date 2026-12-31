@@ -1,0 +1,90 @@
+SNAPSHOT_DIR=<original> npm run verify | exit 0
+DSH_PRESENTATION_PYTHON=<local-python> npm run verify:render | exit 0
+
+> data-agent-desktop@1.0.1 verify
+> npm run build && npm test && node scripts/verify.mjs && npm run verify:pack
+
+
+> data-agent-desktop@1.0.1 build
+> node packages/contracts/export-schemas.js --check && node scripts/build.mjs
+
+Built 5 profiles, release 516ef4513279592e2f96b9726bdcb274aecc4d85babaac498c5287212273319e
+
+> data-agent-desktop@1.0.1 test
+> node --test tests/*.test.mjs
+
+✔ T02 | evidence captured at minute 1 remains usable at minute 15, then expires (177.293291ms)
+✔ T03 | stale queue, second input, cancellation, disposal (3.884075ms)
+✔ T06 | only the exact compound ads request receives the scoped projection (11.208924ms)
+✔ T07 | one executed asset cannot establish all-platform coverage (59.579465ms)
+✔ T08 | concurrent reuse, one bounded retry, refusal is terminal (1.310089ms)
+✔ T08 | authorized object discovery requires a verified gateway receipt (9.839181ms)
+✔ T09 | reject partial or changed data and unverified chart units (3.080758ms)
+✔ T09 | only same-turn complete CSV cells, one send per receipt, no send on failed report (6.962348ms)
+✔ T02 | a copied outbound activity cannot send after the original deadline (3.92985ms)
+✔ Desktop | deploy, verify, preserve unowned content, restore baseline (3296.999245ms)
+✔ Desktop | a failed cross-profile deployment restores prior content (275.946856ms)
+✔ Desktop | unmanaged collision, local drift and symlinks block writes (159.22529ms)
+✔ Desktop | interrupted process leaves a recoverable journal (316.451984ms)
+✔ Desktop | an empty home is never reported as installed (2.059ms)
+✔ snapshot | ace-analyst | Desktop event → preloading → relay → skill → expiry (623.204278ms)
+✔ candidate | ace-analyst | Desktop event → preloading → relay → skill → expiry (276.922576ms)
+✔ snapshot | manufacturing-analyst | Desktop event → preloading → relay → skill → expiry (216.213437ms)
+✔ candidate | manufacturing-analyst | Desktop event → preloading → relay → skill → expiry (211.728841ms)
+✔ snapshot | market-analyst | Desktop event → preloading → relay → skill → expiry (257.825666ms)
+✔ candidate | market-analyst | Desktop event → preloading → relay → skill → expiry (197.476484ms)
+✔ snapshot | query-agent-test | Desktop event → preloading → relay → skill → expiry (191.146643ms)
+✔ candidate | query-agent-test | Desktop event → preloading → relay → skill → expiry (184.194099ms)
+✔ snapshot | warehouse-analyst | Desktop event → preloading → relay → skill → expiry (188.212521ms)
+✔ candidate | warehouse-analyst | Desktop event → preloading → relay → skill → expiry (180.966415ms)
+✔ Retired ads aggregation cannot reappear in source, Skills or published files (121.39937ms)
+✔ Scoped sample keeps the original four columns, valid dates and 93-day inclusive limit (2.178805ms)
+✔ ace-analyst | original preset, public exports, bindings and skill files (477.027239ms)
+✔ ace-analyst | event identity and original two-minute admission (0.821029ms)
+✔ ace-analyst | nonrenewable lease and late report (4.323501ms)
+✔ manufacturing-analyst | original preset, public exports, bindings and skill files (285.055218ms)
+✔ manufacturing-analyst | event identity and original two-minute admission (0.629124ms)
+✔ manufacturing-analyst | nonrenewable lease and late report (6.167125ms)
+✔ market-analyst | original preset, public exports, bindings and skill files (243.558081ms)
+✔ market-analyst | event identity and original two-minute admission (1.467121ms)
+✔ market-analyst | nonrenewable lease and late report (5.074388ms)
+✔ query-agent-test | original preset, public exports, bindings and skill files (203.651259ms)
+✔ query-agent-test | event identity and original two-minute admission (1.009004ms)
+✔ query-agent-test | nonrenewable lease and late report (4.71474ms)
+✔ warehouse-analyst | original preset, public exports, bindings and skill files (223.684223ms)
+✔ warehouse-analyst | event identity and original two-minute admission (3.086734ms)
+✔ warehouse-analyst | nonrenewable lease and late report (4.816591ms)
+✔ T09 | bound CSV outlives admission only for the original verified turn and sender (14.074759ms)
+✔ T10 | reload drains accepted work and refuses new events before disposal (1.289468ms)
+✔ T04 | preflight and application reject mismatched identities for every binding (3.828672ms)
+✔ T09 | stop a split report at the first unconfirmed page (1.267878ms)
+✔ T10 | old settings, tool schemas, duplicate sources and complete 94-path map (764.494589ms)
+ℹ tests 46
+ℹ suites 0
+ℹ pass 46
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4397.214809
+ace-analyst 164 files verified
+manufacturing-analyst 162 files verified
+market-analyst 166 files verified
+query-agent-test 160 files verified
+warehouse-analyst 162 files verified
+JS modules 483 Python sources 15 source mapping 94 release 516ef4513279592e2f96b9726bdcb274aecc4d85babaac498c5287212273319e
+
+> data-agent-desktop@1.0.1 verify:pack
+> node scripts/pack-check.mjs
+
+ace-analyst 113 plugin files packaged
+manufacturing-analyst 113 plugin files packaged
+market-analyst 113 plugin files packaged
+query-agent-test 111 plugin files packaged
+warehouse-analyst 113 plugin files packaged
+
+> data-agent-desktop@1.0.1 verify:render
+> node scripts/render-check.mjs
+
+Pillow PNG 1050 x 680 32108 bytes
+Matplotlib PNG 1298 x 1049 91996 bytes

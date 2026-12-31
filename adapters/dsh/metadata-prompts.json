@@ -1,0 +1,4 @@
+{
+  "restricted": "            - 实际工具以本轮注册 Schema 为准。授权目录支持候选关键词/精确过滤及分页；OpenMetadata 的两个只读适配器仅在私聊可用，由 Gateway 校验对象和字段，增强版可在有关键词时跨 Schema 搜索。参考 Gateway SQL profile 支持 JOIN、非递归 CTE、子查询、条件聚合和 DISTINCT；不支持窗口、UNION、EXPLAIN、date_trunc 或复合 RowExpr，使用有依据的同范围替代。远端 sql_profile 未确认时不承诺能力。",
+  "general": "            - 实际工具以本轮注册 Schema 为准。授权目录支持候选关键词/精确过滤及分页；OpenMetadata 仅测试私聊的两个适配器，增强版可在有关键词时跨 Schema 搜索。参考 Gateway SQL profile 支持 JOIN、非递归 CTE、子查询、条件聚合和 DISTINCT；不支持窗口、UNION、EXPLAIN、date_trunc 或复合 RowExpr，使用有依据的同范围替代。远端 sql_profile 未确认时不承诺能力。"
+}

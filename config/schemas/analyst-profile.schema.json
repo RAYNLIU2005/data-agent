@@ -1,0 +1,152 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data Agent Analyst Profile",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "addressed",
+    "appId",
+    "binding",
+    "chatName",
+    "connectorLabel",
+    "domainSkills",
+    "fence",
+    "id",
+    "label",
+    "metadataPolicy",
+    "methodPreset",
+    "namespace",
+    "odsProvider",
+    "output",
+    "owner",
+    "persona",
+    "plugin",
+    "preload",
+    "preset",
+    "requestKpis",
+    "requestPie",
+    "state",
+    "updating"
+  ],
+  "properties": {
+    "addressed": {
+      "type": "string"
+    },
+    "analysisRevision": {
+      "type": "string"
+    },
+    "appId": {
+      "type": "string",
+      "pattern": "^cli_[A-Za-z0-9]+$"
+    },
+    "binding": {
+      "type": "string",
+      "enum": [
+        "probe",
+        "tenant",
+        "openclaw"
+      ]
+    },
+    "chatName": {
+      "type": "string"
+    },
+    "connectorLabel": {
+      "type": "string"
+    },
+    "domainSkills": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9-]+/[a-z0-9-]+$"
+      }
+    },
+    "fence": {
+      "type": "string"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,63}$"
+    },
+    "ingress": {
+      "type": "string"
+    },
+    "label": {
+      "type": "string"
+    },
+    "metadataPolicy": {
+      "type": "string"
+    },
+    "methodPreset": {
+      "type": "string"
+    },
+    "namespace": {
+      "type": "string"
+    },
+    "odsProvider": {
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "output": {
+      "type": "string"
+    },
+    "owner": {
+      "type": "string"
+    },
+    "persona": {
+      "type": "string"
+    },
+    "plugin": {
+      "type": "string"
+    },
+    "preload": {
+      "type": "boolean"
+    },
+    "preset": {
+      "type": "string"
+    },
+    "probeChat": {
+      "type": "string"
+    },
+    "probeUser": {
+      "type": "string"
+    },
+    "requestKpis": {
+      "type": "boolean"
+    },
+    "requestPie": {
+      "type": "boolean"
+    },
+    "runtime": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string"
+    },
+    "updating": {
+      "type": "string"
+    }
+  },
+  "if": {
+    "properties": {
+      "binding": {
+        "const": "probe"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "probeChat",
+      "probeUser"
+    ]
+  },
+  "else": {
+    "required": [
+      "runtime",
+      "ingress",
+      "analysisRevision"
+    ]
+  }
+}

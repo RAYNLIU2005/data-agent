@@ -1,0 +1,32 @@
+stages: [verify, host]
+
+portable_release:
+  image: node:24-bookworm
+  stage: verify
+  script:
+    - node --version && python3 --version
+    - npm ci --offline --ignore-scripts --no-audit --no-fund
+    - npm run verify
+    - cp dist/SHA256SUMS /tmp/data-agent-first-build
+    - npm run build:plugins
+    - cmp /tmp/data-agent-first-build dist/SHA256SUMS
+    - (cd dist && sha256sum -c SHA256SUMS)
+    - python3 scripts/release-zip.py --out release-artifacts
+    - (cd release-artifacts && sha256sum -c SHA256SUMS)
+  artifacts:
+    expire_in: 7 days
+    paths: [dist/, release-artifacts/]
+
+macos_arm64_desktop:
+  stage: host
+  tags: [macos-arm64, dsh-desktop]
+  rules:
+    - when: manual
+  script:
+    - npm ci --offline --ignore-scripts --no-audit --no-fund
+    - npm run build:plugins
+    - /bin/sh scripts/verify-macos.sh > macos-host-verification.txt
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths: [macos-host-verification.txt]

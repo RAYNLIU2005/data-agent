@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Data Agent deployment binding (not a DSH Profile)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "analyst", "appId", "mode", "tenantKey", "gateway", "metadata", "dataSource"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "analyst": {"type": "string", "pattern": "^[a-z][a-z0-9-]*$"},
+    "appId": {"type": "string", "pattern": "^cli_[A-Za-z0-9]+$"},
+    "mode": {"enum": ["test", "production"]},
+    "tenantKey": {"type": "string", "pattern": "^[a-zA-Z0-9_-]{1,128}$"},
+    "gateway": {"enum": ["https://ai-chat-gateway.gl-inet.net", "http://127.0.0.1:8080"]},
+    "metadata": {"const": "https://openmetadata.gl-inet.net/mcp"},
+    "dataSource": {"const": "data"},
+    "mappingEnvironment": {"type": "string", "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,119}$"}
+  },
+  "if": {"properties": {"gateway": {"const": "http://127.0.0.1:8080"}}},
+  "then": {"properties": {"analyst": {"const": "query-agent-test"}, "mode": {"const": "test"}}}
+}

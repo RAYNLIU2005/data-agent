@@ -1,0 +1,568 @@
+[
+  {
+    "old": "ads-summary.js",
+    "status": "removed",
+    "source": "packages/connectors/gateway/sample-scope.js",
+    "note": "仅保留独立明细样例所需的范围校验，汇总实现已删除。",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "agent-tool.js",
+    "source": "adapters/mcp/agent-tool.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-csv.js",
+    "source": "adapters/feishu/analysis-csv.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/AnalysisDraft.schema.json",
+    "source": "packages/contracts/AnalysisDraft.schema.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/AnalysisResult.schema.json",
+    "source": "packages/contracts/AnalysisResult.schema.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/Insight.schema.json",
+    "source": "packages/contracts/Insight.schema.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/ReportModel.schema.json",
+    "source": "packages/contracts/ReportModel.schema.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/analysis-result.js",
+    "source": "packages/analysis-model/analysis-result.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/api.js",
+    "source": "packages/analysis-model/api.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/contracts.js",
+    "source": "packages/contracts/contracts.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/docx_export.py",
+    "source": "packages/analysis-model/docx_export.py",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/export-schemas.js",
+    "source": "packages/contracts/export-schemas.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/insight-store.js",
+    "source": "packages/analysis-model/insight-store.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/knowledge-service.js",
+    "source": "packages/analysis-model/knowledge-service.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/presentation-bridge.js",
+    "source": "packages/presentation/presentation-bridge.js",
+    "variants": 2,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/renderers.js",
+    "source": "packages/analysis-model/renderers.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "analysis-model/report-model.js",
+    "source": "packages/analysis-model/report-model.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "authorization-catalog.js",
+    "source": "packages/connectors/gateway/authorization-catalog.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "bot.mjs",
+    "source": "packages/presentation/bot.mjs",
+    "variants": 2,
+    "profiles": 5
+  },
+  {
+    "old": "business-calendar.js",
+    "source": "packages/query/business-calendar.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "calendar-periods.js",
+    "source": "packages/query/calendar-periods.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "chart-binding.js",
+    "source": "packages/evidence/chart-binding.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "chart-evidence.js",
+    "source": "packages/evidence/chart-evidence.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "chat-lifecycle.js",
+    "source": "adapters/dsh/chat-lifecycle.js",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "chat.js",
+    "source": "adapters/dsh/chat.js",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "compose.mjs",
+    "source": "packages/presentation/compose.mjs",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "cordis.patch.yml",
+    "source": "plugins/analyst/cordis.patch.yml.tmpl",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "csv-export.js",
+    "source": "adapters/feishu/csv-export.js",
+    "variants": 3,
+    "profiles": 5
+  },
+  {
+    "old": "decimal-math.js",
+    "source": "packages/evidence/decimal-math.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "effort.js",
+    "source": "adapters/dsh/effort.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "evidence.js",
+    "source": "packages/evidence/evidence.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "expiry-notice.js",
+    "source": "packages/authorization/expiry-notice.js",
+    "variants": 3,
+    "profiles": 5
+  },
+  {
+    "old": "feedback.js",
+    "source": "adapters/feishu/feedback.js",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "feishu.mjs",
+    "source": "packages/presentation/feishu.mjs",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "folded-report.js",
+    "source": "adapters/feishu/folded-report.js",
+    "variants": 2,
+    "profiles": 5
+  },
+  {
+    "old": "gateway-client.js",
+    "source": "packages/connectors/gateway/gateway-client.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "gateway-mcp.js",
+    "source": "adapters/mcp/gateway-mcp.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "inbound-text.js",
+    "source": "adapters/feishu/inbound-text.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "index.js",
+    "source": "adapters/dsh/index.js",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "inspection.js",
+    "source": "packages/connectors/gateway/inspection.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "mapping/contracts.js",
+    "source": "packages/knowledge/mapping/contracts.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "mapping/discovery.js",
+    "source": "packages/knowledge/mapping/discovery.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "mapping/lifecycle.js",
+    "source": "packages/knowledge/mapping/lifecycle.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "mapping/profile-plan.js",
+    "source": "packages/knowledge/mapping/profile-plan.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "mapping/registry.json",
+    "source": "packages/knowledge/mapping/registry.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "mapping/registry.schema.json",
+    "source": "packages/knowledge/mapping/registry.schema.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "mapping/resolver.js",
+    "source": "packages/knowledge/mapping/resolver.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "mapping/validation.js",
+    "source": "packages/knowledge/mapping/validation.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "measure-evidence.js",
+    "source": "packages/evidence/measure-evidence.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "metadata-query-core.js",
+    "source": "packages/connectors/openmetadata/metadata-query-core.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "native-card.js",
+    "source": "adapters/feishu/native-card.js",
+    "variants": 2,
+    "profiles": 5
+  },
+  {
+    "old": "ods-guide.js",
+    "source": "adapters/dsh/ods-guide.js",
+    "variants": 4,
+    "profiles": 4
+  },
+  {
+    "old": "ontology-core.js",
+    "source": "packages/knowledge/ontology-core.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "ontology-enrichment.json",
+    "source": "packages/knowledge/ontology-enrichment.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "ontology-enrichment.schema.json",
+    "source": "packages/knowledge/ontology-enrichment.schema.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "ontology-index.json",
+    "source": "packages/knowledge/ontology-index.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "ontology-legacy-core.js",
+    "source": "packages/knowledge/ontology-legacy-core.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "ontology-model.js",
+    "source": "packages/knowledge/ontology-model.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "ontology-stdio.js",
+    "source": "adapters/mcp/ontology-stdio.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "ontology.js",
+    "source": "adapters/mcp/ontology.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "openmetadata-client.js",
+    "source": "packages/connectors/openmetadata/openmetadata-client.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "package.json",
+    "source": "plugins/analyst/package.template.json",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "peer-policy.js",
+    "source": "adapters/dsh/peer-policy.js",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "presentation-contract.mjs",
+    "source": "packages/presentation/presentation-contract.mjs",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "presentation-fallback.mjs",
+    "source": "packages/presentation/presentation-fallback.mjs",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "presentation-status.mjs",
+    "source": "packages/presentation/presentation-status.mjs",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "production-metadata.js",
+    "source": "packages/connectors/openmetadata/production-metadata.js",
+    "variants": 1,
+    "profiles": 4
+  },
+  {
+    "old": "profile.js",
+    "source": "adapters/dsh/profile.js",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "query-coverage.js",
+    "source": "packages/query/query-coverage.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "query-flow.js",
+    "source": "packages/query/query-flow.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "query-skills.js",
+    "source": "adapters/dsh/query-skills.js",
+    "variants": 3,
+    "profiles": 5
+  },
+  {
+    "old": "query-sql.js",
+    "source": "packages/connectors/gateway/query-sql.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "query-trace.js",
+    "source": "adapters/dsh/query-trace.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "render-image.py",
+    "source": "packages/presentation/render-image.py",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "render.mjs",
+    "source": "packages/presentation/render.mjs",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "report-delivery.js",
+    "source": "adapters/feishu/report-delivery.js",
+    "variants": 2,
+    "profiles": 5
+  },
+  {
+    "old": "runtime-binding.js",
+    "source": "adapters/dsh/runtime-binding.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "scoped-view.js",
+    "source": "adapters/dsh/scoped-view.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "source-continuity.js",
+    "source": "packages/query/source-continuity.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "source-registry.json",
+    "source": "packages/knowledge/source-registry.json",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "sql-capabilities.js",
+    "source": "packages/connectors/gateway/sql-capabilities.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "sql-evidence.js",
+    "source": "packages/evidence/sql-evidence.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "team.js",
+    "source": "adapters/dsh/team.js",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "test-report-renderer/feishu-output.js",
+    "source": "adapters/feishu/renderer/feishu-output.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "test-report-renderer/identity.js",
+    "source": "adapters/feishu/renderer/identity.js",
+    "variants": 5,
+    "profiles": 5
+  },
+  {
+    "old": "test-report-renderer/index.js",
+    "source": "adapters/feishu/renderer/index.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "test-report-renderer/report-chart.js",
+    "source": "adapters/feishu/renderer/report-chart.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "test-report-renderer/report-plot.py",
+    "source": "adapters/feishu/renderer/report-plot.py",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "test-report-renderer/report.js",
+    "source": "adapters/feishu/renderer/report.js",
+    "variants": 2,
+    "profiles": 5
+  },
+  {
+    "old": "tool-fence.js",
+    "source": "adapters/dsh/tool-fence.js",
+    "variants": 3,
+    "profiles": 5
+  },
+  {
+    "old": "topics.js",
+    "source": "adapters/feishu/topics.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "turn-grants.js",
+    "source": "packages/authorization/turn-grants.js",
+    "variants": 3,
+    "profiles": 5
+  },
+  {
+    "old": "warehouse-outcome.js",
+    "source": "packages/connectors/gateway/warehouse-outcome.js",
+    "variants": 1,
+    "profiles": 5
+  },
+  {
+    "old": "warehouse-tools.json",
+    "source": "packages/connectors/gateway/warehouse-tools.json",
+    "variants": 1,
+    "profiles": 5
+  }
+]

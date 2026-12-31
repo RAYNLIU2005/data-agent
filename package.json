@@ -1,0 +1,37 @@
+{
+  "name": "data-agent-desktop",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "node packages/contracts/export-schemas.js --check && node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "verify": "npm run build:plugins && npm test && node scripts/verify.mjs",
+    "deploy:desktop": "node deployment/desktop/cli.mjs deploy",
+    "deploy:status": "node deployment/desktop/cli.mjs status",
+    "deploy:verify": "node deployment/desktop/cli.mjs verify",
+    "deploy:rollback": "node deployment/desktop/cli.mjs rollback",
+    "deploy:preflight": "node deployment/desktop/cli.mjs preflight",
+    "deploy:recover": "node deployment/desktop/cli.mjs recover",
+    "verify:pack": "node scripts/pack-check.mjs",
+    "verify:render": "node scripts/render-check.mjs",
+    "build:plugins": "npm run build && node scripts/pack-check.mjs --write",
+    "build:release": "npm run build:plugins && python3 scripts/release-zip.py",
+    "doctor": "node deployment/desktop/manage.mjs doctor",
+    "desktop:install": "node deployment/desktop/manage.mjs install",
+    "desktop:configure": "node deployment/desktop/manage.mjs configure",
+    "desktop:register": "node deployment/desktop/manage.mjs register",
+    "desktop:enable": "node deployment/desktop/manage.mjs enable",
+    "desktop:disable": "node deployment/desktop/manage.mjs disable",
+    "desktop:status": "node deployment/desktop/manage.mjs status",
+    "desktop:verify": "node deployment/desktop/manage.mjs verify",
+    "desktop:upgrade": "node deployment/desktop/manage.mjs upgrade",
+    "desktop:rollback": "node deployment/desktop/manage.mjs rollback",
+    "desktop:uninstall": "node deployment/desktop/manage.mjs uninstall",
+    "desktop:recover": "node deployment/desktop/manage.mjs recover",
+    "verify:desktop-host": "/bin/sh scripts/verify-macos.sh"
+  }
+}

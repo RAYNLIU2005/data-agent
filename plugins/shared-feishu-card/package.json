@@ -1,0 +1,29 @@
+{
+  "name": "dsh-shared-feishu-card",
+  "version": "1.0.3",
+  "private": true,
+  "type": "module",
+  "main": "./index.js",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "exports": {
+    ".": "./index.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "dependencies": {
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm": "3.1.0",
+    "micromark-extension-gfm": "3.0.0",
+    "@deepseek-ai/satori-element": "4.1.0",
+    "@deepseek-ai/cordis-plugin-im-core": "5.1.0"
+  },
+  "files": [
+    "*.js",
+    "report-plot.py",
+    "cordis.patch.yml"
+  ]
+}

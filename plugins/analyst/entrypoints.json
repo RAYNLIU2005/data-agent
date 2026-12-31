@@ -1,0 +1,8 @@
+{
+  ".": "adapters/dsh/index.js",
+  "./agent-tool": "adapters/mcp/agent-tool.js",
+  "./gateway-mcp": "adapters/mcp/gateway-mcp.js",
+  "./peer-policy": "adapters/dsh/peer-policy.js",
+  "./analysis-model": "packages/analysis-model/api.js",
+  "./insight-store": "packages/analysis-model/insight-store.js"
+}

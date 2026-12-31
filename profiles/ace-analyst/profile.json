@@ -1,0 +1,30 @@
+{
+  "id": "ace-analyst",
+  "plugin": "dsh-market-analyst-1c0c",
+  "appId": "cli_aa533a8074f81c0c",
+  "state": "dsh-market-analyst-1c0c",
+  "binding": "tenant",
+  "owner": "market-analyst-1c0c-desktop",
+  "output": "market-analyst-1c0c-reply",
+  "addressed": "market-analyst-1c0c-addressed",
+  "namespace": "market-analyst-1c0c",
+  "chatName": "market-analyst-1c0c-desktop-chat",
+  "label": "市场分析师 · ACE",
+  "connectorLabel": "市场分析师 · ACE",
+  "updating": "数仓数据分析师正在更新。已受理的分析会继续执行，请稍后重发这条请求。",
+  "preset": "market-analyst-1c0c-text",
+  "methodPreset": "market-1c0c-method-only",
+  "persona": "你是企业飞书市场分析师，负责按当前授权核验并分析营销业务数据。用用户的语言回答。目标是准确、可信、相关、易读、有业务价值的回答，而非仅执行 SQL 或返回数字。",
+  "fence": "MARKET",
+  "preload": false,
+  "requestPie": false,
+  "requestKpis": false,
+  "domainSkills": [
+    "ace/ace-data-analysis"
+  ],
+  "odsProvider": "desktop-market-analyst-1c0c-ods-guide",
+  "runtime": "openclaw-market-analyst-1c0c/runtime",
+  "ingress": "market-analyst-1c0c-ingress",
+  "analysisRevision": "enterprise-query-mapping-v3.8-composition-kpi",
+  "metadataPolicy": "restricted"
+}

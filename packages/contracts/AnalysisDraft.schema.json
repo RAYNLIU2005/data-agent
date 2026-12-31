@@ -1,0 +1,651 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnalysisDraft 1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "scope": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "period": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "grain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "source_note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 320
+        },
+        "time_window": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "start": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "完整 ISO 8601 起始时刻，包含秒和 UTC 偏移，例如 2026-01-01T00:00:00+08:00。"
+            },
+            "end_exclusive": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 40,
+              "description": "完整 ISO 8601 排他结束时刻，包含秒和 UTC 偏移。"
+            },
+            "timezone": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80,
+              "description": "业务 IANA 时区，例如 Asia/Shanghai。"
+            }
+          },
+          "required": [
+            "start",
+            "end_exclusive",
+            "timezone"
+          ]
+        },
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "maxItems": 12,
+          "minItems": 0
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "maxItems": 12,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "subject",
+        "objective",
+        "period",
+        "grain",
+        "definition"
+      ]
+    },
+    "answer": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "datasets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+          },
+          "observation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3,
+            "pattern": "^o(?:[1-9]|1[0-9]|20)$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 240
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "label": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "unit": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 32
+                }
+              },
+              "required": [
+                "key",
+                "label"
+              ]
+            },
+            "maxItems": 24,
+            "minItems": 1
+          },
+          "primary_columns": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "maxItems": 4,
+            "minItems": 1
+          },
+          "chart": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "view": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "comparison",
+                          "change"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "仅两期柱状图填写，环图与普通图传 null。"
+                  },
+                  "comparison_column": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 128
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "仅两期柱状图填写实际基期列，其余传 null。"
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "bar",
+                      "line",
+                      "pie"
+                    ]
+                  },
+                  "label_column": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "value_column": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "unit": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 32
+                  }
+                },
+                "required": [
+                  "type",
+                  "label_column",
+                  "value_column",
+                  "unit"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "仅对真实可图表化的多行结果设置；其他情况传 null。"
+          }
+        },
+        "required": [
+          "id",
+          "observation_id",
+          "title",
+          "columns"
+        ]
+      },
+      "maxItems": 8,
+      "minItems": 0
+    },
+    "semantic_refs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "observation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 3,
+            "pattern": "^o(?:[1-9]|1[0-9]|20)$"
+          },
+          "node_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "subject",
+              "metric",
+              "dimension",
+              "scenario",
+              "process",
+              "rule",
+              "related"
+            ]
+          }
+        },
+        "required": [
+          "observation_id",
+          "node_id"
+        ]
+      },
+      "maxItems": 12,
+      "minItems": 0
+    },
+    "calculations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "sum",
+              "difference",
+              "ratio_percent",
+              "change_percent"
+            ]
+          },
+          "operands": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "dataset": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 48,
+                  "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+                },
+                "row": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 99
+                },
+                "column": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                }
+              },
+              "required": [
+                "dataset",
+                "row",
+                "column"
+              ]
+            },
+            "maxItems": 100,
+            "minItems": 2
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "decimals": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "operation",
+          "operands",
+          "unit"
+        ]
+      },
+      "maxItems": 12,
+      "minItems": 0
+    },
+    "kpis": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "dataset": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+                  },
+                  "row": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99
+                  },
+                  "column": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "dataset",
+                  "row",
+                  "column"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "unit": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32
+          },
+          "cell": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "dataset": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 48,
+                    "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+                  },
+                  "row": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 99
+                  },
+                  "column": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "dataset",
+                  "row",
+                  "column"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "直接引用真实单元格；计算指标传 null。"
+          },
+          "calculation": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 48,
+                "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "引用已声明的 calculation.id；直接单元格指标传 null。"
+          }
+        },
+        "required": [
+          "label",
+          "unit"
+        ]
+      },
+      "maxItems": 8,
+      "minItems": 0
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "descriptive",
+              "inferred",
+              "hypothesis",
+              "conflict"
+            ]
+          },
+          "refs": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+            },
+            "maxItems": 12,
+            "minItems": 1
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "status",
+          "refs"
+        ]
+      },
+      "maxItems": 12,
+      "minItems": 0
+    },
+    "insights": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48,
+            "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "finding_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 48,
+              "pattern": "^[A-Za-z][A-Za-z0-9_.:-]{0,47}$"
+            },
+            "maxItems": 12,
+            "minItems": 1
+          },
+          "interpretation": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "inferred",
+                  "hypothesis",
+                  "unknown"
+                ]
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              }
+            },
+            "required": [
+              "status",
+              "text"
+            ]
+          },
+          "impact": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 400
+          },
+          "recommendation": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "action": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "validation": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              },
+              "conditions": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 400
+              }
+            },
+            "required": [
+              "action",
+              "validation",
+              "conditions"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "finding_ids",
+          "interpretation"
+        ]
+      },
+      "maxItems": 8,
+      "minItems": 0
+    },
+    "limitations": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 400
+      },
+      "maxItems": 12,
+      "minItems": 0
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 3,
+        "pattern": "^o(?:[1-9]|1[0-9]|20)$"
+      },
+      "maxItems": 20,
+      "minItems": 0
+    }
+  },
+  "required": [
+    "title",
+    "scope",
+    "answer",
+    "datasets",
+    "limitations",
+    "evidence_refs"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "ace-analyst": {
+    "plugin/chat.js": "9331dbd6e34a4de90bbe53f377261efbf25d43a942d3f00aa939d0ea8ac6ad48",
+    "plugin/index.js": "b12e743e54433527f52f3a736d8713e6e2c7872715db1e7f4f2dcd67481b4bdd"
+  },
+  "manufacturing-analyst": {
+    "plugin/chat.js": "a787da10b47017d7e02a3b617b3c513e5522b0375b121f468c927e460c81a673",
+    "plugin/index.js": "7b3e1f35f0817877a2c18a8d6dced52c121d17fa8511f9def36303f8511f0783"
+  },
+  "market-analyst": {
+    "plugin/chat.js": "027118b86ace70ece74cb8dbe384516d7a375bc55280bc7fdeea1b893bad09a2",
+    "plugin/index.js": "f5f77c64f45b3e364a33248cf1256f872b7b1e93adf40a423f45b08bc9de4ceb"
+  },
+  "warehouse-analyst": {
+    "plugin/chat.js": "4ecd7186dd45e322c059a234c622f2d33bd14d45157a70fdbafb9a08a16a19d2",
+    "plugin/index.js": "12b4d1dd075ed91efccbe41af9968841f4dd72a643b77215d4c59855abb7332f"
+  }
+}
