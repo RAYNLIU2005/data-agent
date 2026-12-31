@@ -34,8 +34,9 @@ export function parseSpec(text) {
   const weekday = cycle.startsWith('每周') ? week.indexOf(cycle[2].replace('天','日')) : null;
   const monthday = cycle.startsWith('每月') ? Number(cycle.slice(2,-1)) : null;
   if (monthday !== null && (monthday<1 || monthday>31)) return;
+  const analyze = /^自动分析\s+/u.test(body);
   const auto = body.startsWith('自动报告 ');
-  const question = body.replace(/^(自动报告 |提醒我|帮我)/u,'').trim();
+  const question = body.replace(/^(自动分析\s+|自动报告 |提醒我|帮我)/u,'').trim();
   if (!question || question.length>320 || /^(?:[/]|确认|删除|暂停|恢复|修改)|[\p{Cc}]|(?:password|token|密钥|密码)\s*[:=：]/iu.test(question)) return;
   let rule;
   const condition = question.match(/^(.+?) *(本次仅当|仅当) *([^ <>]+) *([<>]) *(-?\d+(?:[.]\d+)?) *([^ <>]+) *告警$/u);
@@ -44,5 +45,5 @@ export function parseSpec(text) {
     rule = {name:condition[3],op:condition[4],value:Number(condition[5]),unit:condition[6]};
   } else if (/[<>]|仅当/u.test(question)) return;
   const clock = [hour,minute].map(n=>String(n).padStart(2,'0')).join(':');
-  return {cycle,weekday,monthday,minute:hour*60+minute,clock,question,auto,rule};
+  return {cycle,weekday,monthday,minute:hour*60+minute,clock,question,auto,rule,...(analyze?{analyze:true}:{})};
 }

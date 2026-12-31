@@ -25,6 +25,20 @@ export class TurnGrants {
       expires: Math.min(deadline, now + admissionWindowMs)
     });
   }
+  // Only the trusted task runner can register a fresh delivery in its own isolated session.
+  enqueueScheduled(session,id,facts,signal,valid,observe) {
+    const now=this.clock();
+    if (!session.startsWith('session-') || !id || this.pending.has(id) || this.pending.size>=512 ||
+        this.turns.has(session) || signal.aborted || !valid() || !facts.scheduled || !facts.confirmation ||
+        !Number.isSafeInteger(facts.expires) || facts.expires<=now) throw Error('INVALID_SCHEDULE_GRANT');
+    const pending={session,facts:Object.freeze({...facts}),scheduled:true,signal,valid,observe,
+      expires:Math.min(facts.expires,now+admissionWindowMs)};
+    this.pending.set(id,pending);
+    return ()=>{
+      if (this.pending.get(id)===pending) this.pending.delete(id);
+      this.drop(session);
+    };
+  }
   event(session, {
     type,
     data
@@ -41,9 +55,13 @@ export class TurnGrants {
     const t = this.turns.get(session);
     if (!t) return;
     if (type === 'turn/end' && t.turn === data.turn) {
+      if (t.grant?.scheduled && !t.life.signal.aborted && !t.grant.signal.aborted &&
+          t.grant.expires>this.clock() && t.grant.valid()) t.grant.observe(type,data);
       this.drop(session);
       return;
     }
+    if (type==='assistant/message' && t.grant?.scheduled && t.turn===data.turn)
+      t.grant.observe(type,data);
     if (type !== 'user/message') return;
     const {
       kind,
@@ -56,7 +74,10 @@ export class TurnGrants {
     if (ownGrant) this.pending.delete(data.id);
     // A second human input, or an input with unverified origin, invalidates this turn.
     t.count++;
-    if (t.count !== 1 || kind !== 'im' || form !== 'relay' || !ownGrant) {
+    const trusted=ownGrant && (grant.scheduled ?
+      kind==='schedule' && !grant.signal.aborted && grant.valid() :
+      kind==='im' && form==='relay');
+    if (t.count !== 1 || !trusted) {
       t.life.abort();
       return;
     }
@@ -65,12 +86,12 @@ export class TurnGrants {
       t.life.abort();
       return;
     }
-    // Admission still requires the original fresh relay. Only this verified turn
-    // receives a non-renewable execution lease; it cannot be replayed by a later turn.
-    const ttl = executionWindowMs;
+    // A verified relay or a dedicated scheduled input grants exactly one non-renewable turn.
+    const now=this.clock();
+    const ttl = grant.scheduled ? Math.min(executionWindowMs,grant.facts.expires-now) : executionWindowMs;
     t.grant = {
       ...grant,
-      expires: this.clock() + ttl
+      expires: now + ttl
     };
     t.timer = setTimeout(() => {
       t.expired = true;
@@ -88,10 +109,11 @@ export class TurnGrants {
       t.life.abort();
       throw Error('FEISHU_EVENT_EXPIRED');
     }
+    if (t.grant.scheduled && (t.grant.signal.aborted || !t.grant.valid())) t.life.abort();
     if (t.life.signal.aborted) throw Error('NO_LIVE_VERIFIED_EVENT');
     return {
       facts: t.grant.facts,
-      signal: t.life.signal,
+      signal: t.grant.scheduled ? AbortSignal.any([t.life.signal,t.grant.signal]) : t.life.signal,
       deadline: t.grant.expires
     };
   }

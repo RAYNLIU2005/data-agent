@@ -28,7 +28,7 @@ export function buildRequestContent({
     text: marketContext
   }] : []), {
     type: 'text',
-    text: '【本轮业务日历，由宿主按飞书消息时间计算】\n' + calendar
+    text: (facts.scheduled?'【按任务计划时点计算的业务日历】\n':'【本轮业务日历，由宿主按飞书消息时间计算】\n') + calendar
   }];
   if (csvIntent || analysisCsv) content.push({
     type: 'text',
@@ -58,7 +58,7 @@ export function buildRequestContent({
   if (taskScope) content.push({
     type: 'text',
     text: scopeInstruction(taskScope)
-  });else {
+  });else if (!facts.scheduled) {
     const hint = scopedPlan(r.text, r.scope, m, ctx.im.history, messageKey => ctx.im.sessions.deliveredTo(key(r), messageKey) === rec.sessionId);
     if (hint?.name === 'describe_table' && /^(?:再|继续|已开|已经|权限已)/u.test(r.text)) {
       content.push({

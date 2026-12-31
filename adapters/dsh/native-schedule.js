@@ -6,7 +6,7 @@ export function hostCapabilities(ctx) {
   return {baseline:'0.4.0-rc.2',native:has(schedule,['create','view','edit','history']),
     workspace:has(get('workspaceRegistry'),['create','list']),
     titles:has(get('sessionTitle'),['get','rename']),
-    transport:has(ctx.im,['chat','send']),scheduledSql:'BLOCKED_NO_DELEGATION'};
+    transport:has(ctx.im,['chat','send']),sessionController:has(get('sessionController'),['create','resolveAgent'])};
 }
 
 function request(task, preset, cwd) {

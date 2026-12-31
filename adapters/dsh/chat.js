@@ -26,7 +26,7 @@ export function mountChat(ctx, opts, mark, admitWork) {
   const sourceContinuity = new SourceContinuity();
   const audit = queryTrace(opts.state, mark),
     outputRequests = new Map();
-  const owned = id => id?.startsWith('im-') && (admitted.has(id) || ctx.im.sessions.of(id)?.owner === analyst.owner);
+  const owned = id => admitted.has(id) || (id?.startsWith('im-') && ctx.im.sessions.of(id)?.owner === analyst.owner);
   const ui = feedback(mark),
     life = new AbortController();
   fencePeers(ctx);
@@ -117,6 +117,7 @@ export function mountChat(ctx, opts, mark, admitWork) {
     cwd,
     outputRequests,
     admitted,
+    presentation,
     sourceContinuity,
     ui,
     audit,

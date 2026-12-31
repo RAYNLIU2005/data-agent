@@ -22,5 +22,6 @@ export function executionContext(task, slot, type='scheduled') {
   return Object.freeze({type,tenant,bot,creator:sender,chat,root,
     principal:Object.freeze({kind:kind==='dm'?'user':'group',id:kind==='dm'?sender:chat}),
     destination:task.destination,task:task.id,revision:task.version,slot,
-    sqlEligibility:type==='scheduled'?'BLOCKED_NO_DELEGATION':'REQUIRE_LIVE_RELAY'});
+    sqlEligibility:type==='scheduled'?(task.spec?.analyze && task.provider==='native' && task.confirmation ?
+      'REQUIRE_VERIFIED_CONFIRMATION':'BLOCKED_NO_DELEGATION'):'REQUIRE_LIVE_RELAY'});
 }

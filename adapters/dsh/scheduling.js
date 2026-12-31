@@ -1,3 +1,4 @@
+import { executionWindowMs } from '../../packages/authorization/turn-grants.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { isSchedule, openStore, scopeKey } from '../../packages/scheduling/store.js';
@@ -7,12 +8,14 @@ import { hostCapabilities,nativeSchedule } from './native-schedule.js';
 import { publishScheduled } from '../feishu/scheduled-publisher.js';
 
 export function mountScheduling(ctx, opts, mark, admit, life) {
-  let store, busy, closed=false;
+  let store, busy, analysis, closed=false;
   const file=join(opts.state,'scheduling','tasks.sqlite');
   const db=()=>store ??= openStore(opts.state);
   const supported=()=>typeof ctx.im?.send==='function' && typeof ctx.im?.chat==='function';
   const permitted=(chat,sender)=> (!opts.user || opts.user===sender) && (!opts.chat || opts.chat===chat);
   const native=opts.nativeEnabled===true;
+  const analysisEnabled=()=>native && !!opts.analyze && !!opts.schedulePreset && hostCapabilities(ctx).native &&
+    typeof opts.appSecret==='function' && typeof ctx.im?.bot==='function' && hostCapabilities(ctx).sessionController;
   const stop=new AbortController();
   const lifetime=AbortSignal.any([life.signal,stop.signal]);
   function allowed(task) {
@@ -24,7 +27,7 @@ export function mountScheduling(ctx, opts, mark, admit, life) {
   }
   async function publish(key,body,operationId,{task,slot,signal,valid}) {
     const context=executionContext(task,slot);
-    const limit=AbortSignal.timeout(30000);
+    const limit=AbortSignal.timeout(task.spec.analyze?executionWindowMs:30000);
     const combined=AbortSignal.any([lifetime,signal,limit]);
     if (!valid()) return {status:'cancelled'};
     let done;
@@ -33,7 +36,10 @@ export function mountScheduling(ctx, opts, mark, admit, life) {
       combined.addEventListener('abort',done,{once:true});
     });
     try {
-      return await Promise.race([publishScheduled(ctx,key,body,operationId,context,combined,opts.scheduleCards,valid),timeout]);
+      const work=task.spec.analyze ?
+        opts.analyze({task,context,operationId,signal:combined,valid}) :
+        publishScheduled(ctx,key,body,operationId,context,combined,opts.scheduleCards,valid);
+      return await Promise.race([work,timeout]);
     } finally {combined.removeEventListener('abort',done);}
   }
   async function pump() {
@@ -44,11 +50,19 @@ export function mountScheduling(ctx, opts, mark, admit, life) {
       const pending=db();
       const adapter=native && nativeSchedule(ctx,opts.schedulePreset,opts.scheduleCwd);
       if (adapter) await pending.syncNative(adapter,allowed,AbortSignal.any([lifetime,AbortSignal.timeout(20000)]));
-      await pending.tick(publish,t=>allowed(t) && (t.provider!=='native' || Boolean(adapter)));
+      // An analysis can take minutes. Keep polling the clock and delivering reminders during it.
+      if (!analysis && adapter && analysisEnabled()) {
+        const finish=admit();
+        if (finish) analysis=pending.tick(publish,t=>allowed(t) && t.provider==='native' &&
+          t.spec.analyze && t.sync==='已同步',Date.now,1)
+          .catch(()=>mark('schedule',{status:'analysis-failed'}))
+          .finally(()=>{analysis=undefined;finish();});
+      }
+      await pending.tick(publish,t=>allowed(t) && !t.spec.analyze && (t.provider!=='native' || Boolean(adapter)));
     })().catch(()=>mark('schedule',{status:'poll-failed'})).finally(()=>{busy=undefined; release();});
     await busy;
   }
-  mark('schedule',{status:supported()?'transport-detected':'transport-unavailable',capabilities:hostCapabilities(ctx),native});
+  mark('schedule',{status:supported()?'transport-detected':'transport-unavailable',capabilities:hostCapabilities(ctx),native,analysisEnabled:analysisEnabled()});
   const timer=setInterval(pump,30000);
   timer.unref?.();
   ctx.effect(()=>async()=>{
@@ -56,6 +70,7 @@ export function mountScheduling(ctx, opts, mark, admit, life) {
     clearInterval(timer);
     stop.abort();
     await busy;
+    await analysis;
     store?.close();
   });
   return (r,destination)=>{
@@ -69,7 +84,7 @@ export function mountScheduling(ctx, opts, mark, admit, life) {
       if (native && !nativeSchedule(ctx,opts.schedulePreset,opts.scheduleCwd) &&
           /^(?:确认(?!删除)|恢复|修改|[/]定时|以后|请|每)/u.test(r.text))
         return {text:'原生调度服务或隔离时钟预设不可用，未启用本地替代调度。'};
-      const result=db().handle({scope,destination:destination.key,message:r.id,text:r.text,provider:native?'native':'local'});
+      const result=db().handle({scope,destination:destination.key,message:r.id,text:r.text,provider:native?'native':'local',analysisEnabled:analysisEnabled()});
       if (native && /^(确认|恢复|暂停)/u.test(r.text)) queueMicrotask(pump);
       return result;
     } catch (error) {

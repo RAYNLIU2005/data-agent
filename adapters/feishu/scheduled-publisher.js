@@ -38,7 +38,7 @@ export async function sendTaskCard(bot, chat, text, operationId, signal) {
   } else if (chat.ref.type!=='direct') return {status:'failed'};
   signal.throwIfAborted();
   try {
-    const part=await bot.sendPayload({msg_type:'interactive',content:taskCard(text)},target,{
+    const part=await bot.sendPayload({msg_type:'interactive',content:typeof text==='string'?taskCard(text):validateNative(text)},target,{
       index:0,previous:[],options:{idempotencyKey,signal},
       ...(chat.ref.type==='thread'?{quote:chat.ref.rootMessageId}:{})
     });

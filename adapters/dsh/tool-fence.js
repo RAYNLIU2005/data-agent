@@ -6,7 +6,8 @@ export function installFence(ctx, owned, mark, extra = []) {
   const install = agent => {
     if (!owned(agent.session.id) || installed.has(agent)) return;
     const reg = agent.ctx.tools,
-      defs = [...definitions(), ...extra];
+      defs = [...definitions(), ...extra].filter(d=>agent.session.id.startsWith('im-') ||
+        !['export_csv','export_analysis_csv'].includes(d.name));
     // Names only, never skill contents, arguments, or tool results.
     const before = reg.getAll(agent).map(d => d.name).filter(n => !defs.some(d => d.name === n));
     try {

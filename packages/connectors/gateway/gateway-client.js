@@ -85,7 +85,9 @@ export function render({
   };
 }
 function feishuBinding(app, facts) {
-  if (!['dm', 'group'].includes(facts?.scope) || !/^cli_[\w-]{1,124}$/.test(app) || !/^ou_[\w-]{1,125}$/.test(facts.sender) || !/^oc_[\w-]{1,125}$/.test(facts.chat) || !/^om_[\w-]{1,125}$/.test(facts.id)) {
+  // Use the verified confirmation as provenance, never a synthetic scheduled message ID.
+  const origin=facts?.scheduled ? facts.confirmation : facts?.id;
+  if (!['dm', 'group'].includes(facts?.scope) || !/^cli_[\w-]{1,124}$/.test(app) || !/^ou_[\w-]{1,125}$/.test(facts.sender) || !/^oc_[\w-]{1,125}$/.test(facts.chat) || !/^om_[\w-]{1,125}$/.test(origin)) {
     throw new WarehouseError('INVALID_TRUSTED_FEISHU_CONTEXT', {
       stage: 'identity',
       status: 'authentication_failed'
@@ -96,7 +98,7 @@ function feishuBinding(app, facts) {
     app_id: app,
     sender_open_id: facts.sender,
     chat_id: facts.chat,
-    message_id: facts.id
+    message_id: origin
   };
 }
 function checkSampleArgs(args) {
@@ -208,6 +210,7 @@ export function createWarehouseLookup({
       capabilities = sqlCapability(discovered.res.headers);
       const objects = discovered.json.items;
       const authorizationTruncated = discovered.json.truncated === true;
+      if (facts.scheduled) facts.checkScope(objects,authorizationTruncated);
       previous = {
         stage: 'discovery',
         http_status: receipt.status,
@@ -347,6 +350,8 @@ export function createWarehouseLookup({
           sql_profile: capabilities
         } : {})
       };
+      if (facts.scheduled && usesQuerySql && value.business_sql_executed===true && value.request_id)
+        facts.scheduled.receipts.add(value.request_id);
       emit('gateway_lookup', started, value);
       return value;
     } catch (error) {
@@ -361,6 +366,8 @@ export function createWarehouseLookup({
           sql_profile: capabilities
         } : {})
       };
+      if (facts?.scheduled && ['denied','authentication_failed'].includes(result.status))
+        facts.scheduled.denied=true;
       const isGateway = ['sync', 'discovery', 'identity'].includes(result.stage);
       mark(isGateway ? 'gateway' : 'inspection', audit({
         ...result,

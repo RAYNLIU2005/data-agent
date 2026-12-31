@@ -1,3 +1,4 @@
+import { createScheduledAnalyst } from './scheduled-analyst.js';
 import { sendTaskCard } from '../feishu/scheduled-publisher.js';
 import { mountScheduling } from './scheduling.js';
 import { admissionWindowMs } from '../../packages/authorization/turn-grants.js';
@@ -38,6 +39,7 @@ export function mountIngress({
   cwd,
   outputRequests,
   admitted,
+  presentation,
   sourceContinuity,
   ui,
   audit,
@@ -51,8 +53,11 @@ export function mountIngress({
     owner,
     output
   } = analyst;
+  const analyze=process.env.DATA_AGENT_SCHEDULE_ANALYSIS===analyst.id ?
+    createScheduledAnalyst({ctx,opts,cwd,admitted,grants,install,auditSkills,display,loadMarketContext,
+      sourceContinuity,presentation,audit,analyst,explicitAdsScope}) : undefined;
   const schedule = mountScheduling(ctx, {
-    ...opts, schedulePreset:process.env.DATA_AGENT_CLOCK_PRESET, scheduleCwd:cwd,
+    ...opts, analyze, schedulePreset:process.env.DATA_AGENT_CLOCK_PRESET, scheduleCwd:cwd,
     nativeEnabled:process.env.DATA_AGENT_NATIVE_SCHEDULE===analyst.id,
     scheduleCards:process.env.DATA_AGENT_SCHEDULE_CARDS===analyst.id
   }, mark, admitWork, life);

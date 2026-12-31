@@ -43,6 +43,7 @@ export function apply(ctx) {
     bot,
     state,
     tenant,
+    appSecret:binding.appSecret,
     lookup,
     metadataLookup,
     mappingEnvironment

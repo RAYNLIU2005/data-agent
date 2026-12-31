@@ -8,6 +8,7 @@ import { binding, report } from './report.js';
 export const help = [
   '定时任务 · 北京时间 · 仅当前聊天',
   '示例：每天上午9点帮我分析昨日订单',
+  '自主查数：每天 09:00 自动分析 昨日订单（需启用）',
   '或：/定时 每周一 09:00 自动报告 销售周报',
   '默认仅提醒，回复“执行 编号”后按新消息查数。自动报告需要已授权上游供数。',
   '我的定时任务｜详情、执行、历史、暂停、恢复、删除 + 编号',
@@ -18,7 +19,7 @@ const start = /^(?:以后|请)?(?:每天|每日|每周[一二三四五六日天]
 export function isSchedule(text) {
   return actions.test(text) || start.test(text) || /^(?:[/]定时(?:\s|$)|(?:查看)?我的定时任务$|定时任务帮助$)/u.test(text);
 }
-const describe = t => [t.id,t.status,t.provider==='native'?'DSH 原生 · '+(t.sync ?? '待同步'):'本地',t.spec.cycle,t.spec.clock,t.spec.auto?'自动报告（需上游授权供数）':'提醒后本人执行',t.spec.question].join(' · ');
+const describe = t => [t.id,t.status,t.provider==='native'?'DSH 原生 · '+(t.sync ?? '待同步'):'本地',t.spec.cycle,t.spec.clock,t.spec.analyze?'自动分析（到点查数并发送）':t.spec.auto?'自动报告（需上游授权供数）':'提醒后本人执行',t.spec.question].join(' · ');
 const reply = text => ({text});
 const id = () => randomBytes(6).toString('hex');
 export {taskScope as scopeKey} from './context.js';
@@ -62,7 +63,7 @@ export function openStore(state) {
       if (parts[2]==='group' && !parts[5]) {t.status='待重新确认'; save(t);}
     }
   });
-  function handle({scope,destination,message,text,provider='local'}, now=Date.now()) {
+  function handle({scope,destination,message,text,provider='local',analysisEnabled=false}, now=Date.now()) {
     const response=atomic(()=>{
       sql('DELETE FROM seen WHERE expires<=?').run(now);
       sql("DELETE FROM tasks WHERE json_extract(body,'$.status')='草稿' AND json_extract(body,'$.expires')<=?").run(now);
@@ -76,19 +77,22 @@ export function openStore(state) {
       if (!op || op==='修改') {
         const spec = parseSpec(op ? rest ?? '' : text.replace(/^(?:[/]定时\s*|以后|请)/u,''));
         if (!spec || t?.status==='草稿' || !spec.auto && /(?:告警|预警|超过.*通知)/.test(spec.question)) return reply(help);
+        if (spec.analyze && (!analysisEnabled || (t ? t.provider : provider)!=='native'))
+          return reply('自动分析未启用或当前任务不是原生任务，请检查配置后新建。');
         if (list(scope).filter(v=>!v.removed).length>=20) return reply('本聊天已达个人任务上限，请删除不用的任务。');
         const draft = {id:id(),scope,provider:t ? t.provider ?? 'local' : provider,destination:t?.destination ?? destination,spec,status:'草稿',version:1,
           replace:t?.id,base:t?.version,expires:now+600000};
         save(draft);
         return reply(describe(draft)+'\n仅发送到'+(t?'原聊天位置':'本聊天位置')+'，下次 '+local(nextSlot(spec,now))+' 北京时间。'+
-          (spec.auto?'只发送外部已授权指标，未配置数据源不会出报。':'到点仅提醒，不会自动查询。')+
-          '\n10 分钟内回复 确认 '+draft.id+' 或 取消 '+draft.id+(spec.auto?'':'，试查请回复 执行 '+draft.id));
+          (spec.analyze?'确认后每期按当前私聊个人或群聊权限自动查数并发送至此处。':spec.auto?'只发送外部已授权指标，未配置数据源不会出报。':'到点仅提醒，不会自动查询。')+
+          '\n10 分钟内回复 确认 '+draft.id+' 或 取消 '+draft.id+(spec.auto || spec.analyze?'':'，试查请回复 执行 '+draft.id));
       }
       if (rest) return reply(help);
       if (op==='详情') return reply(describe(t)+'\n版本 '+t.version+(t.status==='运行中'?' · 下次 '+local(t.next)+' 北京时间':''));
       if (op==='历史') return reply(sql('SELECT * FROM runs WHERE task=? ORDER BY slot DESC LIMIT 10').all(key)
         .map(r=>local(r.slot)+' v'+r.revision+' '+r.status).join('\n') || '暂无定时执行记录。');
       if (op==='执行') {
+        if (t.spec.analyze && t.status==='草稿') return reply('请先确认自动分析任务。');
         if (t.spec.auto) return reply('自动报告由上游按计划时点供数。请用普通问数消息重新查询。');
         return {question:t.spec.question,task:t.id,version:t.version};
       }
@@ -97,12 +101,14 @@ export function openStore(state) {
         return reply('已取消草稿。');
       }
       if (op==='确认' && t.status==='草稿') {
+        if (t.spec.analyze && (!analysisEnabled || t.provider!=='native' || !/^om_[\w-]{1,125}$/.test(message)))
+          return reply('无法验证自动分析任务，未生效。');
         const old = t.replace && get(t.replace,scope);
         if (t.replace && (old?.version!==t.base || old.removed || old.destination!==destination)) return reply('原任务已变化，请重新修改。');
         const same = list(scope).find(x=>!x.removed && x.status!=='草稿' && x.id!==t.replace && JSON.stringify(x.spec)===JSON.stringify(t.spec));
         if (same) return reply('已有相同任务 '+same.id);
         sql('DELETE FROM tasks WHERE id=?').run(key);
-        t = {id:old?.id ?? key,scope,provider:t.provider,destination:t.destination,spec:t.spec,version:(old?.version ?? 0)+1,
+        t = {id:old?.id ?? key,...(t.spec.analyze?{confirmation:message,confirmedDraft:key}:{}),scope,provider:t.provider,destination:t.destination,spec:t.spec,version:(old?.version ?? 0)+1,
           status:old?.status ?? '运行中',next:nextSlot(t.spec,now)};
       } else if (t.status==='草稿') return reply('请确认或取消草稿。');
       else if (op==='删除') {
@@ -118,6 +124,7 @@ export function openStore(state) {
         sql('DELETE FROM delivery_log WHERE task=?').run(key);
         return reply('已删除 '+key);
       } else if (op==='暂停' || op==='恢复') {
+        if (op==='恢复' && t.spec.analyze && !analysisEnabled) return reply('自动分析未启用，无法恢复。');
         const status = op==='暂停'?'已暂停':'运行中';
         if (status!==t.status) {
           t.status=status; t.version++; delete t.deleteBefore;
@@ -197,12 +204,13 @@ export function openStore(state) {
       const due = sql("SELECT body FROM tasks WHERE json_extract(body,'$.status')='运行中' AND json_extract(body,'$.next')<=? ORDER BY json_extract(body,'$.next')").all(now);
       for (const row of due) {
         const t=JSON.parse(row.body);
-        if (!allowed(t)) continue;
+        if (active.has(t.id) || !allowed(t)) continue;
         const slot=latestSlot(t.spec,now);
         if (t.provider==='native' && (t.sync!=='已同步' || t.inbox?.revision!==t.version || t.inbox.slot!==slot)) continue;
         const late=now-slot;
         let payload;
         if (late>=3600000) payload={status:'MISSED'};
+        else if (t.spec.analyze) payload={text:t.spec.question};
         else if (t.spec.auto) payload=report(state,{...t,rule:t.spec.rule},slot,now);
         else payload={text:'定时提醒 #'+t.id+' · '+local(slot)+' 北京时间\n创建人请回复 执行 '+t.id+' 按回复当天查询，或 详情 '+t.id+' 查看任务。'};
         if (payload.status==='WAITING' && late<900000) continue;
@@ -219,8 +227,8 @@ export function openStore(state) {
       }
     });
   }
-  async function tick(send,allowed,clock=Date.now) {
-    for(let i=0;i<20;i++){
+  async function tick(send,allowed,clock=Date.now,limit=20) {
+    for(let i=0;i<limit;i++){
       const job=claim(clock(),allowed);
       if (!job) return;
       const {t,slot,text}=job;
@@ -237,6 +245,7 @@ export function openStore(state) {
         };
         if (!valid()) {status='CANCELLED'; throw Error(status);}
         const receipt=await send(t.destination,text,operation,{task:t,slot,signal:abort.signal,valid});
+        if (receipt?.status==='denied') status='DENIED';
         if (receipt?.status==='partial') status='PARTIAL';
         if (receipt?.status==='cancelled') status='CANCELLED';
         if (receipt?.message_ids?.length) ack=fingerprint(JSON.stringify(receipt.message_ids));
@@ -245,6 +254,12 @@ export function openStore(state) {
       } catch { /* No blind retries after an ambiguous transport failure. */ }
       active.delete(t.id);
       atomic(()=>{
+        if (status==='DENIED' && t.spec.analyze) {
+          const current=get(t.id,t.scope);
+          if (current && current.version===t.version && !current.removed) {
+            current.status='已暂停'; current.version++; current.sync='待同步'; save(current);
+          }
+        }
         sql('UPDATE delivery_log SET state=?,acknowledgement=? WHERE task=? AND slot=?').run(status,ack,t.id,slot);
         sql("UPDATE runs SET status=? WHERE task=? AND slot=? AND status='DISPATCHING'").run(status,t.id,slot);
       });

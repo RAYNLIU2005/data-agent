@@ -116,6 +116,7 @@ export function apply(ctx) {
     chat,
     user,
     tenant: cfg.tenant,
+    appSecret:cfg.appSecret,
     command,
     lookup,
     metadataLookup,
